@@ -22,7 +22,7 @@ const novoPiano: Visualization = {
       minFrequency: 27.5,
       maxFrequency: 4186,
       chromaticScale: true,
-      spectralContrastBoost: 0.8,
+      noteSmoothing: 0.5,
     }).settings(),
     visualization: {
       intensity: {

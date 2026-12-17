@@ -55,9 +55,10 @@ export const ChromaticScale = () => {
     <div style={{ display: 'flex', flexDirection: 'column', width: '350px' }}>
       <h2>Chromatic Scale</h2>
       <p>
-        The chromatic scale maps frequency bands logarithmically to match musical notes. Works best with piano music or
-        any music where distinct notes are prominent. Normally there are resonances, that can be reduced by increasing
-        the spectral contrast boost.
+        The chromatic scale is made up of all twelve semitones of an octave: the white and the black keys of a piano.
+        Each key sounds about 6 % higher than the one before it, so the pitch doubles every twelve keys. Here every key
+        shows the note of its own pitch, which works best with piano music or any music where distinct notes are
+        prominent.
       </p>
       <h2>Piano Presets</h2>
       <p>

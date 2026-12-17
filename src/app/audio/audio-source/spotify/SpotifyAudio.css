@@ -1,0 +1,63 @@
+.spotify-audio {
+  display: flex;
+  flex-direction: row;
+  max-width: 100%;
+
+  /* the search, the previous and the next track: shown while the pointer is on the control or left of it, where they are */
+  .spotify-track-controls {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out;
+
+    /* what the search has found is as wide as all of them: from the left border of the search to the right one of the next track */
+    .spotify-search {
+      position: static;
+    }
+  }
+
+  /* what the search has found is not in the way of the pointer while it is not shown */
+  .spotify-search-results {
+    visibility: hidden;
+    transition: visibility 0.3s;
+  }
+
+  &:hover {
+    .spotify-track-controls {
+      opacity: 1;
+    }
+
+    .spotify-search-results {
+      visibility: visible;
+    }
+  }
+
+  /* also while something is typed, or reached with the keyboard; not after a click, or they would stay once the pointer has left */
+  &:has(:focus-visible) {
+    .spotify-track-controls {
+      opacity: 1;
+    }
+
+    .spotify-search-results {
+      visibility: visible;
+    }
+  }
+
+  /* nothing plays yet: the search is what there is to do */
+  &.spotify-audio-standby .spotify-track-controls {
+    opacity: 1;
+  }
+
+  /* nothing hovers on a touch screen */
+  @media (hover: none) {
+    .spotify-track-controls {
+      opacity: 1;
+    }
+
+    .spotify-search-results {
+      visibility: visible;
+    }
+  }
+}

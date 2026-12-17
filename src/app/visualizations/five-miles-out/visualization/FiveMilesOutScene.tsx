@@ -105,7 +105,7 @@ export const FiveMilesOutScene = ({
         </ReferenceObjectProvider>
         {clouds === 'billboard' && (
           <group position={[-80, -20, -200]} scale={10}>
-            <Cloud color="#4c4c4c" opacity={0.7} seed={2} fade={0} growth={10} speed={1} />
+            <Cloud color="#46525e" opacity={0.7} seed={2} fade={0} growth={10} speed={1} />
           </group>
         )}
       </Canvas>

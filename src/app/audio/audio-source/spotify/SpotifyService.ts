@@ -1,11 +1,39 @@
 import { SpotifyAuth, SpotifyAuthState } from './SpotifyAuth';
 
+export interface SpotifyImage {
+  url: string;
+  width?: number | null;
+  height?: number | null;
+}
+
 export interface SpotifyTrack {
   name: string;
   uri?: string;
   artists?: { name: string }[];
+  album?: { name?: string; uri?: string; images?: SpotifyImage[] };
   [key: string]: unknown;
 }
+
+/** an album, or a track of an album, that a search has found */
+export interface SpotifySearchResult {
+  type: 'album' | 'track';
+  name: string;
+  artists: string;
+  albumUri: string;
+  /** only for a track */
+  trackUri?: string;
+  /** a small picture of the cover */
+  imageUrl?: string;
+}
+
+/**
+ * The cover of the album a track is from, in the largest size there is.
+ */
+export const getCoverUrl = (track: SpotifyTrack | null | undefined): string | null => {
+  const images = track?.album?.images?.filter(image => image?.url) ?? [];
+  if (images.length === 0) return null;
+  return images.reduce((largest, image) => ((image.width ?? 0) > (largest.width ?? 0) ? image : largest)).url;
+};
 
 export interface SpotifyState {
   isAuthenticated: boolean;
@@ -31,6 +59,11 @@ const MAX_RETRY_DELAY = 5000;
 // how long the player may take to report the track it has started, and how often it is asked
 const TRACK_TIMEOUT = 3000;
 const TRACK_INTERVAL = 250;
+// how far into a track "previous" still means the track before; further in, it means this track from its start
+const RESTART_AFTER = 3000;
+// how often Spotify is asked to repeat an album if it does not do so, and how long it is given in between
+const REPEAT_ATTEMPTS = 3;
+const REPEAT_RETRY = 3000;
 
 const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -50,11 +83,16 @@ export class SpotifyService {
   private isLoading: boolean = false;
   // the album that is to play, the album the player was told to play, and the request that brings the two together
   private wanted: string | null = null;
+  // the track the album that is wanted is to start with, as long as it has not been started; else, with its first
+  private wantedTrack: string | null = null;
   private playing: string | null = null;
   private playback: Promise<SpotifyTrack | null> | null = null;
   private isStarting: boolean = false;
   // the access token whose permissions have been checked
   private validatedToken: string | null = null;
+  // the album Spotify is being asked to repeat, and when it was last asked for one
+  private repeating: string | null = null;
+  private repeatAskedAt: number = 0;
   private onStateChange?: (state: SpotifyState) => void;
   private onPlaybackStart?: () => void;
 
@@ -74,6 +112,7 @@ export class SpotifyService {
   destroy(): void {
     this.auth.destroy();
     this.wanted = null;
+    this.wantedTrack = null;
     this.playing = null;
     this.discardPlayer(new Error('Spotify player was closed'));
   }
@@ -109,6 +148,15 @@ export class SpotifyService {
   }
 
   /**
+   * Spotify is in use, but there is nothing to play yet: the player gets ready for what is going to be chosen.
+   */
+  standBy(): void {
+    this.prepare();
+    this.auth.clearJustAuthenticatedFlag();
+    this.auth.startPeriodicTokenCheck();
+  }
+
+  /**
    * Browsers only let a page start sound when the user has interacted with it. Call this from a click handler.
    */
   activate(): void {
@@ -130,13 +178,15 @@ export class SpotifyService {
    * Plays an album and resolves with the track that plays. If another album is requested before this one has
    * started, only the last one is played, and all requests resolve with its track; if playback is stopped in the
    * meantime, they resolve with null.
+   * With a track, the album starts with that one instead of its first, also if the album plays already.
    */
-  async playAlbumAndGetCurrentTrack(spotifyUri?: string): Promise<SpotifyTrack | null> {
+  async playAlbumAndGetCurrentTrack(spotifyUri?: string, trackUri?: string): Promise<SpotifyTrack | null> {
     if (!this.auth.getAccessToken()) {
       throw new Error('Not authenticated with Spotify');
     }
 
     this.wanted = spotifyUri || DEFAULT_ALBUM;
+    this.wantedTrack = (spotifyUri && trackUri) || null;
     // Only one request at a time talks to Spotify. It goes on until the album it has started is the one wanted.
     if (!this.isStarting || !this.playback) {
       this.isStarting = true;
@@ -153,7 +203,8 @@ export class SpotifyService {
     try {
       for (;;) {
         const uri = this.wanted;
-        if (uri !== null && uri === this.playing && this.currentTrack) {
+        // a track that is wanted has not been started yet: the album is, even if it plays already
+        if (uri !== null && uri === this.playing && this.currentTrack && this.wantedTrack === null) {
           this.isStarting = false;
           break;
         }
@@ -181,14 +232,16 @@ export class SpotifyService {
       this.isLoading = false;
       // what played before goes on playing
       this.wanted = this.playing;
+      this.wantedTrack = null;
       this.updateState({ isLoading: false, error: 'Failed to play album and get track: ' + (error as Error).message });
       throw error;
     }
   }
 
   private async startAlbum(uri: string): Promise<void> {
+    let track = this.wantedTrack;
     const stillWanted = () => {
-      if (this.wanted !== uri) throw new Superseded();
+      if (this.wanted !== uri || this.wantedTrack !== track) throw new Superseded();
     };
 
     await this.ensureAllowed();
@@ -200,17 +253,24 @@ export class SpotifyService {
       stillWanted();
     }
 
-    await this.startPlayback(uri, stillWanted);
+    await this.startPlayback(uri, track, stillWanted);
     this.playing = uri;
+    this.repeatAlbum();
+    const startedWith = track;
+    if (this.wanted === uri && this.wantedTrack === track) {
+      // the track has been started: from here on it is the album that is wanted, wherever it has got to
+      this.wantedTrack = null;
+      track = null;
+    }
     this.auth.clearJustAuthenticatedFlag();
     this.onPlaybackStart?.();
     this.auth.startPeriodicTokenCheck();
     stillWanted();
 
-    const track = await this.findTrack(uri);
+    const found = await this.findTrack(uri, startedWith);
     stillWanted();
-    this.currentTrack = track;
-    this.updateState({ currentTrack: track });
+    this.currentTrack = found;
+    this.updateState({ currentTrack: found });
   }
 
   // the token must be valid and allow playback; this is checked once per token, not for every album
@@ -236,7 +296,30 @@ export class SpotifyService {
     });
   }
 
-  private async startPlayback(uri: string, stillWanted: () => void): Promise<void> {
+  // Has Spotify repeat the album that plays: it starts over when it has come to its end. Right after an album
+  // was started, Spotify may not be ready for it yet, so it is tried a few times.
+  private async repeatAlbum(): Promise<void> {
+    const uri = this.playing;
+    if (!uri || this.repeating === uri) return;
+    this.repeating = uri;
+    try {
+      for (let attempt = 0; attempt < REPEAT_ATTEMPTS; attempt++) {
+        if (attempt > 0) await delay(REPEAT_RETRY);
+        const deviceId = this.deviceId;
+        // another album, or none any more
+        if (this.playing !== uri || !deviceId) return;
+        const path = `/me/player/repeat?state=context&device_id=${encodeURIComponent(deviceId)}`;
+        const response = await this.request(path, { method: 'PUT' }).catch(() => null);
+        if (response?.ok) return;
+        console.error('Could not set Spotify to repeat:', response ? response.status : 'no answer');
+      }
+    } finally {
+      this.repeatAskedAt = Date.now();
+      if (this.repeating === uri) this.repeating = null;
+    }
+  }
+
+  private async startPlayback(uri: string, track: string | null, stillWanted: () => void): Promise<void> {
     let failure = '';
     for (let attempt = 0; attempt < PLAY_ATTEMPTS; attempt++) {
       // the device can change in between: the player reconnects when the connection was lost
@@ -244,7 +327,7 @@ export class SpotifyService {
       stillWanted();
       const response = await this.request(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
         method: 'PUT',
-        body: JSON.stringify({ context_uri: uri }),
+        body: JSON.stringify(track ? { context_uri: uri, offset: { uri: track } } : { context_uri: uri }),
       });
       if (response.ok) return;
 
@@ -280,13 +363,15 @@ export class SpotifyService {
     throw new Error(`Failed to play album: ${failure}`);
   }
 
-  // The track that plays once an album has been started.
-  private async findTrack(uri: string): Promise<SpotifyTrack> {
+  // The track that plays once an album has been started, at one of its tracks or at its first.
+  private async findTrack(uri: string, startedWith: string | null = null): Promise<SpotifyTrack> {
     // the player knows first, and it knows which album the track is from
     for (let waited = 0; waited < TRACK_TIMEOUT && this.wanted === uri; waited += TRACK_INTERVAL) {
       const state = await this.player?.getCurrentState?.().catch(() => null);
       const track = state?.track_window?.current_track;
-      if (track && state.context?.uri === uri) {
+      // an album that played already is still at the track before for a moment
+      const isIt = !startedWith || track?.uri === startedWith || track?.linked_from?.uri === startedWith;
+      if (track && state.context?.uri === uri && isIt) {
         return { ...track, is_playing: !state.paused, progress_ms: state.position };
       }
       await delay(TRACK_INTERVAL);
@@ -304,8 +389,11 @@ export class SpotifyService {
       const albumResponse = await this.request(`/albums/${uri.split(':')[2]}`);
       if (albumResponse.ok) {
         const album = await albumResponse.json();
-        if (album?.tracks?.items?.[0]) {
-          return album.tracks.items[0];
+        const tracks: SpotifyTrack[] = album?.tracks?.items ?? [];
+        const track = tracks.find(item => item?.uri === startedWith) ?? tracks[0];
+        if (track) {
+          // the tracks of an album do not say which album they are from
+          return { ...track, album: { name: album.name, uri: album.uri, images: album.images } };
         }
       }
     } catch (error) {
@@ -489,6 +577,11 @@ export class SpotifyService {
     });
 
     listen('player_state_changed', state => {
+      // 1: the album is repeated (0: nothing is, 2: the track is). Spotify takes a moment to say so once asked.
+      const isRepeated = state?.repeat_mode === 1 || Date.now() - this.repeatAskedAt < REPEAT_RETRY;
+      if (this.playing && state?.context?.uri === this.playing && !isRepeated) {
+        this.repeatAlbum();
+      }
       // keeps the track up to date while the album plays on
       const track = state?.track_window?.current_track;
       if (track && this.playing && this.currentTrack && state.context?.uri === this.playing) {
@@ -508,9 +601,91 @@ export class SpotifyService {
     }
   }
 
+  /**
+   * The albums and the tracks that Spotify finds for what was typed, albums first.
+   */
+  async search(query: string, limit: number = 5): Promise<SpotifySearchResult[]> {
+    const text = query.trim();
+    if (!text) return [];
+    if (!(await this.auth.ensureValidToken())) {
+      throw new Error('Spotify session expired. Please re-authenticate.');
+    }
+
+    const path = `/search?q=${encodeURIComponent(text)}&type=album,track&limit=${limit}`;
+    let response = await this.request(path);
+    if (response.status === 401 && (await this.auth.refreshAccessToken())) {
+      response = await this.request(path);
+    }
+    if (!response.ok) {
+      throw new Error(`Spotify search failed: ${response.status} ${response.statusText}`.trim());
+    }
+
+    const data = await response.json();
+    const artists = (item: any): string =>
+      (item.artists ?? []).map((artist: { name: string }) => artist.name).join(', ');
+    // the pictures of a cover come largest first
+    const smallest = (images?: SpotifyImage[]): string | undefined => images?.[images.length - 1]?.url;
+    // Spotify leaves gaps (null) in its lists at times
+    const albums: SpotifySearchResult[] = (data?.albums?.items ?? [])
+      .filter((album: any) => album?.uri)
+      .map((album: any) => ({
+        type: 'album',
+        name: album.name,
+        artists: artists(album),
+        albumUri: album.uri,
+        imageUrl: smallest(album.images),
+      }));
+    const tracks: SpotifySearchResult[] = (data?.tracks?.items ?? [])
+      .filter((track: any) => track?.uri && track.album?.uri)
+      .map((track: any) => ({
+        type: 'track',
+        name: track.name,
+        artists: artists(track),
+        albumUri: track.album.uri,
+        trackUri: track.uri,
+        imageUrl: smallest(track.album.images),
+      }));
+    return [...albums, ...tracks];
+  }
+
+  /**
+   * Skips to the next track of the album that plays. The player reports the track once it has changed.
+   */
+  async nextTrack(): Promise<void> {
+    await this.skip(player => player.nextTrack());
+  }
+
+  /**
+   * Goes back, as players do: to the start of the track that plays if that is more than a few seconds in,
+   * else to the track before it.
+   */
+  async previousTrack(): Promise<void> {
+    await this.skip(async player => {
+      // if the player does not say where it is, it is the track before
+      const state = await player.getCurrentState?.().catch(() => null);
+      if (state && state.position > RESTART_AFTER) {
+        await player.seek(0);
+      } else {
+        await player.previousTrack();
+      }
+    });
+  }
+
+  private async skip(change: (player: any) => Promise<void>): Promise<void> {
+    // there is nothing to skip while no album plays
+    if (!this.player || !this.playing || !this.currentTrack) return;
+    try {
+      await change(this.player);
+    } catch (error) {
+      console.error('Error changing the Spotify track:', error);
+      this.updateState({ error: 'Failed to change the track: ' + (error as Error).message });
+    }
+  }
+
   async stopPlayback(): Promise<void> {
     // nothing is wanted any more: a request that is still starting an album gives up at its next step
     this.wanted = null;
+    this.wantedTrack = null;
     this.playing = null;
     this.currentTrack = null;
     try {

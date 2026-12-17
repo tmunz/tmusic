@@ -9,9 +9,11 @@ import { BrowserTabAudio } from './audio-source/browser-tab/BrowserTabAudio';
 
 interface AudioProviderProps {
   onChange: (stream: Promise<MediaStream | null>) => void;
+  /** told while the user is at something that is to stay on the screen */
+  onActiveChange?: (isActive: boolean) => void;
 }
 
-export const Audio = ({ onChange }: AudioProviderProps) => {
+export const Audio = ({ onChange, onActiveChange }: AudioProviderProps) => {
   const [currentStream, setCurrentStream] = useState<{
     stream: MediaStream;
     type: AudioSourceType;
@@ -62,6 +64,7 @@ export const Audio = ({ onChange }: AudioProviderProps) => {
         isActive={currentStream?.type === AudioSourceType.SPOTIFY}
         onStreamCreated={handleStreamCreated(AudioSourceType.SPOTIFY)}
         onError={setError}
+        onSearchFocusChange={onActiveChange}
       />
 
       <UrlStreamAudio

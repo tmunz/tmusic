@@ -5,4 +5,27 @@
   .input {
     padding-left: 1em;
   }
+
+  /* the address: shown while the pointer is on the control or left of it, where it is, and while it is edited */
+  .text-input {
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out;
+  }
+
+  &:hover .text-input,
+  .text-input:focus-within {
+    opacity: 1;
+  }
+
+  /* also when the control is reached with the keyboard */
+  &:has(:focus-visible) .text-input {
+    opacity: 1;
+  }
+
+  /* nothing hovers on a touch screen */
+  @media (hover: none) {
+    .text-input {
+      opacity: 1;
+    }
+  }
 }

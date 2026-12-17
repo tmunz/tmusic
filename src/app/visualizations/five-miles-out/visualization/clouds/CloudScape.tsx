@@ -5,6 +5,7 @@ import {
   Camera,
   DataTexture,
   GLSL3,
+  HalfFloatType,
   LinearFilter,
   Matrix3,
   Matrix4,
@@ -38,6 +39,9 @@ import {
   SHAPE_TILE,
   skyLayerOffset,
   SOUND_BLUR_RATIO,
+  STROKE_AXES,
+  STROKE_PERIOD,
+  STROKE_UNIT,
   TOWER_POSITION,
 } from './cloudScapeShader';
 import { createFullscreenTriangle } from './SkyBackdrop';
@@ -167,9 +171,8 @@ export const CloudScape = ({
   const pass = useMemo(() => {
     const geometry = createFullscreenTriangle();
 
-    // the clouds as they are rendered, and as they are painted
     const createTarget = () => {
-      const target = new WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false });
+      const target = new WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, type: HalfFloatType });
       target.textures.forEach(texture => {
         texture.minFilter = LinearFilter;
         texture.magFilter = LinearFilter;
@@ -179,9 +182,8 @@ export const CloudScape = ({
     };
     const target = createTarget();
     const painted = createTarget();
-    // what lies behind the reference object, blended over time: one to read the previous frame from, one to write to
     const history = [0, 1].map(() => {
-      const target = new WebGLRenderTarget(1, 1, { depthBuffer: false });
+      const target = new WebGLRenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
       target.texture.minFilter = LinearFilter;
       target.texture.magFilter = LinearFilter;
       target.texture.generateMipmaps = false;
@@ -252,7 +254,13 @@ export const CloudScape = ({
 
     const textureSize = { value: new Vector2(1, 1) };
     const background = new ShaderMaterial({
-      uniforms: { uTexture: { value: painted.textures[0] }, uTextureSize: textureSize },
+      uniforms: {
+        uTexture: { value: painted.textures[0] },
+        uTextureSize: textureSize,
+        uCameraWorld: clouds.uniforms.uCameraWorld,
+        uProjectionInverse: clouds.uniforms.uProjectionInverse,
+        uStrokeOrigin: { value: new Vector4() },
+      },
       vertexShader: fullscreenVertexShader,
       fragmentShader: backgroundFragmentShader,
       depthTest: false,
@@ -470,6 +478,12 @@ export const CloudScape = ({
       before.view.setFromMatrix4(camera.matrixWorldInverse);
       before.projection.copy(camera.projectionMatrix);
     }
+    // the strokes of the pencil stay where they are in the world: where the camera is along their axes
+    const [a, b, c, d] = STROKE_AXES.map(([ax, ay, az]) => {
+      const along = (cameraPosition.x * ax + cameraPosition.y * ay + cameraPosition.z * az) / STROKE_UNIT;
+      return ((along % STROKE_PERIOD) + STROKE_PERIOD) % STROKE_PERIOD;
+    });
+    pass.background.uniforms.uStrokeOrigin.value.set(a, b, c, d);
     pass.resolve.uniforms.uHistory.value = read.texture;
     pass.resolve.uniforms.uCameraMove.value.subVectors(cameraPosition, before.position);
     pass.resolve.uniforms.uPreviousView.value.copy(before.view);

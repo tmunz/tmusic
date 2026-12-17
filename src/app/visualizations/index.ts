@@ -25,6 +25,8 @@ import crossingTheRubicon from './crossing-the-rubicon';
 import enTuCalle from './en-tu-calle';
 import arcticMonkeysAM from './arctic-monkeys-am';
 import oscilloscope from './oscilloscope';
+import musicForTheMasses from './music-for-the-masses';
+import custom from './custom';
 
 export default [
   unknownPleasures,
@@ -35,6 +37,7 @@ export default [
   radioActivity,
   xx,
   violator,
+  musicForTheMasses,
   karpatenhund,
   chvrchesEveryEyeOpen,
   crises,
@@ -54,6 +57,7 @@ export default [
   arcticMonkeysAM,
   parallelLines,
   tameImpalaCurrents,
+  custom,
 ];
 
 // Kraftwerk - Mensch-Maschine / Computerwelt

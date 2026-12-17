@@ -25,7 +25,7 @@ const PARALLAX = 40;
 // The sound texture holds the sound four times, each time blurred this much further along the time axis.
 export const SOUND_BLUR_RATIO = 2.4;
 // where the storm tower stands in the world: to the left of where the flight starts
-export const TOWER_POSITION: [number, number] = [-2700, -467];
+export const TOWER_POSITION: [number, number] = [-2880, -467];
 
 // direction towards the sun: ahead and a little to the right, just above the horizon
 const SUN_AZIMUTH = -0.15;
@@ -71,7 +71,7 @@ export const fullscreenVertexShader = `
 // Needs the uniforms uNoise and uStreakOffset.
 const sky = `
   const vec3 SUN_DIRECTION = vec3(${SUN_DIRECTION.map(glsl).join(', ')});
-  const vec3 SUN_COLOR = vec3(1.0, 0.9, 0.66);
+  const vec3 SUN_COLOR = vec3(1.0, 0.88, 0.56);
 
   vec3 skyColor(vec3 rd) {
     vec3 dir = normalize(vec3(rd.x, max(rd.y, 0.0), rd.z));
@@ -91,14 +91,18 @@ const sky = `
       layers = smoothstep(0.55, 0.95, streaks) * smoothstep(0.0, 0.05, dir.y);
     }
 
-    vec3 zenith = vec3(0.3, 0.36, 0.46);
-    // the haze is warm towards the sun and cool away from it
-    vec3 horizon = mix(vec3(0.44, 0.5, 0.56), vec3(0.7, 0.68, 0.58), pow(sun, 3.0));
-    vec3 color = mix(horizon, zenith, 1.0 - exp(-dir.y * 6.0));
+    // blue-grey overhead and away from the sun, golden around it: the sun stands behind thin cloud
+    vec3 zenith = vec3(0.2, 0.3, 0.42);
+    vec3 golden = vec3(0.86, 0.74, 0.42);
+    vec3 horizon = mix(vec3(0.4, 0.49, 0.56), golden, pow(sun, 9.0));
+    vec3 color = mix(horizon, zenith, 1.0 - exp(-dir.y * 5.0));
+    color = mix(color, golden, 0.3 * pow(sun, 30.0));
     // the layers are grey where the sun is far and catch its glow where it is near
-    color = mix(color, vec3(0.36, 0.39, 0.44), layers * 0.5);
-    float glow = 0.16 * pow(sun, 4.0) + 0.3 * pow(around, 20.0) + 0.45 * pow(around, 120.0);
-    return color + SUN_COLOR * glow * (0.72 + 0.7 * layers);
+    color = mix(color, mix(vec3(0.33, 0.38, 0.44), vec3(0.8, 0.68, 0.42), pow(sun, 14.0)), layers * 0.55);
+    // wide and pale around the sun, golden only close to it
+    float glow = 0.3 * pow(around, 20.0) + 0.5 * pow(around, 120.0);
+    vec3 light = vec3(0.9, 0.9, 0.86) * 0.13 * pow(sun, 4.0) + SUN_COLOR * glow;
+    return color + light * (0.72 + 0.7 * layers);
   }
 
   vec3 toDisplay(vec3 color) {
@@ -179,11 +183,11 @@ export const cloudScapeFragmentShader = `
 
   // A cloud is not solid: the further the view runs through it, the less is seen of what lies behind.
   // Optical depth per unit of length in dense cloud ...
-  const float EXTINCTION = 0.045;
+  const float EXTINCTION = 0.07;
   // ... and per step of the ray in the distance, where the steps are longer than a cloud needs to become opaque
   const float STEP_OPTICAL_DEPTH = 1.2;
   // how deep below its surface (in units of the cloud field) a cloud is dense, close by, and in steps of the ray
-  const float SOFTNESS = 0.22;
+  const float SOFTNESS = 0.12;
   const float SOFTNESS_STEPS = 0.25;
 
   const float SHAPE_TILE = ${glsl(SHAPE_TILE)};
@@ -220,9 +224,11 @@ export const cloudScapeFragmentShader = `
   ${sky}
 
   const vec3 LIGHT_DIRECTION = vec3(${LIGHT_DIRECTION.map(glsl).join(', ')});
-  const vec3 SUN_BOUNCE = vec3(0.22, 0.15, 0.095);
-  const vec3 AMBIENT_SKY = vec3(0.07, 0.08, 0.095);
-  const vec3 AMBIENT_SHADOW = vec3(0.016, 0.02, 0.026);
+  const vec3 SUN_BOUNCE = vec3(0.24, 0.125, 0.055);
+  const vec3 AMBIENT_SKY = vec3(0.072, 0.098, 0.135);
+  const vec3 AMBIENT_SHADOW = vec3(0.012, 0.019, 0.03);
+  // 1 where the view runs towards the sun, 0 well to the side of it: shadows are warm there and blue here
+  float gWarmth = 1.0;
   // from the bright part of the sky, around the sun
   const vec3 GLOW_COLOR = vec3(0.06, 0.064, 0.064);
 
@@ -386,14 +392,14 @@ export const cloudScapeFragmentShader = `
     shadow = max(shadow, smoothstep(-20.0, 50.0, cloudTop(q.xz, vec2(coarse.x, max(coarse.y, 2.0)), unused, carried) - q.y));
 
     // red travels furthest through the cloud, which warms up the half shadows
-    vec3 through = exp(-depth * vec3(0.5, 0.62, 0.8));
+    vec3 through = exp(-depth * vec3(0.42, 0.62, 0.92));
     // 1 on top of a small billow, 0 in the creases between them: this is what gives the clouds their texture
     float relief = smoothstep(-0.3, 0.2, form.y);
     // how fast the cloud thins out towards the light tells which way its surface faces
     float facing = smoothstep(-0.25, 0.85, (field - ahead) / (len * 0.5) * reach) * mix(0.5, 1.0, relief);
     // the storm tower keeps the sun off the clouds around it: the flight starts in its shadow
     float tower = towerDistance(p.xz);
-    float shade = smoothstep(-700.0, -120.0, tower);
+    float shade = smoothstep(-1000.0, -330.0, tower);
     float sunlit = (1.0 - 0.97 * shade) * (1.0 - 0.8 * shadow);
     // along the edge of the shadow, the sun that still gets past the storm has turned red
     vec3 sun = SUN_COLOR * mix(vec3(1.0), vec3(1.0, 0.62, 0.4), 4.0 * shade * (1.0 - shade));
@@ -403,15 +409,28 @@ export const cloudScapeFragmentShader = `
     float open = smoothstep(0.42, 0.88, form.x) * mix(0.25, 1.0, relief);
     float skyward = exp(-max(field, 0.0) * 1.5);
     // where the sun shines, the light scattered between the clouds fills their shadows with a warm glow
-    light += SUN_BOUNCE * sunlit * (0.3 + 0.7 * open) * (0.05 + 0.95 * exp(-depth * 0.7));
+    light += SUN_BOUNCE * mix(0.2, 1.0, gWarmth) * sunlit * (0.3 + 0.7 * open) * (0.05 + 0.95 * exp(-depth * 0.7));
     // little light reaches the flank of the storm and the clouds in its shadow
-    float gloom = (1.0 - 0.6 * smoothstep(-200.0, 250.0, tower)) * (1.0 - 0.45 * shade);
+    float gloom = (1.0 - 0.5 * smoothstep(-200.0, 250.0, tower)) * (1.0 - 0.35 * shade);
     // the bright sky around the sun still shows which way a cloud faces where the sun itself does not reach it
-    vec3 ambient = mix(AMBIENT_SHADOW, AMBIENT_SKY, open * (0.3 + 0.7 * skyward));
-    ambient += GLOW_COLOR * open * skyward * (0.4 + 1.2 * facing);
+    // in the shadow of the storm the light of the sky is all there is: there it has to model the billows alone
+    vec3 ambient = mix(AMBIENT_SHADOW * mix(1.0, 0.35, shade), AMBIENT_SKY * mix(1.0, 0.36, shade), open * (0.3 + 0.7 * skyward));
+    // the storm is dark, but the bright sky beside it lights the sides of its billows that are turned to it
+    ambient += GLOW_COLOR * open * skyward * (0.4 + 1.2 * facing) * mix(1.0, 0.35, shade);
+    ambient += vec3(0.065, 0.078, 0.092) * shade * facing * mix(0.35, 1.0, relief);
+    // on the cover the storm is a blue-grey
+    ambient *= mix(vec3(1.0), vec3(0.86, 1.0, 1.13), shade);
     // the tops of the small billows stand out of the dark
-    light += gloom * ambient * mix(0.7, 1.45, relief);
-    return light;
+    light += gloom * ambient * mix(0.45, 1.7, relief) * mix(1.35, 0.9, gWarmth);
+    // On the cover the billows have white tops: the crest of a billow lies close under the surface of the cloud
+    // and high on it. In the shadow of the storm the tops are only a lighter blue-grey.
+    float height = field - (form.x - 0.69) * 2.2 - form.y;
+    float crest = (1.0 - smoothstep(0.0, 0.16, field)) * (1.0 - smoothstep(-0.15, 0.45, height));
+    light += mix(vec3(0.07, 0.08, 0.09), vec3(0.62, 0.62, 0.6), sunlit) * crest;
+    // the cover is richer in contrast and colour than light alone makes the clouds
+    float brightness = dot(light, vec3(0.3, 0.59, 0.11));
+    light = mix(vec3(brightness), light, 1.3) * mix(0.72, 1.12, smoothstep(0.03, 0.5, brightness));
+    return max(light, 0.0);
   }
 
   ${viewRay}
@@ -424,6 +443,7 @@ export const cloudScapeFragmentShader = `
     // the haze the clouds dissolve in is the sky just above the horizon, a little warmer
     vec3 haze = skyColor(vec3(rd.x, 0.012, rd.z)) * vec3(0.96, 0.91, 0.8);
     float sunAmount = max(dot(rd, SUN_DIRECTION), 0.0);
+    gWarmth = 1.0 - smoothstep(0.08, 0.6, acos(clamp(dot(normalize(rd.xz), normalize(SUN_DIRECTION.xz)), -1.0, 1.0)));
 
     vec3 color = vec3(0.0);
     float transmittance = 1.0;
@@ -641,8 +661,11 @@ export const resolveFragmentShader = `
     vec4 clip = uPreviousProjection * vec4(direction, 1.0);
     vec2 previous = clip.xy / clip.w * 0.5 + 0.5;
     bool known = clip.w > 0.0 && all(greaterThan(previous, vec2(0.0))) && all(lessThan(previous, vec2(1.0)));
-    vec3 history = clamp(textureLod(uHistory, previous, 0.0).rgb, low, high);
-    outColor = vec4(mix(current.rgb, history, known ? HISTORY : 0.0), 1.0);
+    vec4 before = textureLod(uHistory, previous, 0.0);
+    vec3 history = clamp(before.rgb, low, high);
+    // the distance of the clouds is calmed as well, where it is still that of the same cloud
+    float parallax = mix(current.a, clamp(before.a, current.a * 0.97, current.a * 1.03), known ? 0.5 : 0.0);
+    outColor = vec4(mix(current.rgb, history, known ? HISTORY : 0.0), parallax);
   }
 `;
 
@@ -660,7 +683,7 @@ const BRUSH_SAMPLES = [
   [0.95, 0.3],
 ];
 // radius of the brush, relative to the height of the picture
-export const BRUSH_SIZE = 0.011;
+export const BRUSH_SIZE = 0.008;
 
 export const paintFragmentShader = `
   precision highp float;
@@ -717,8 +740,10 @@ export const paintFragmentShader = `
     vec2 uv = vNdc * 0.5 + 0.5;
     vec4 around;
     vec4 background = textureLod(uBackground, uv, 0.0);
-    vec3 tone = dab(uBackground, uv, background, around).rgb;
-    outBackground = vec4(tone + (tone - around.rgb) * CONTRAST, 1.0);
+    vec4 dabbed = dab(uBackground, uv, background, around);
+    vec3 tone = dabbed.rgb;
+    // alpha: how close the clouds are, for the strokes of the pencil
+    outBackground = vec4(tone + (tone - around.rgb) * CONTRAST, dabbed.a);
 
     // the clouds in front of the airplane, if there are any here
     vec4 foreground = textureLod(uForeground, uv, 0.0);
@@ -733,6 +758,76 @@ const canvasGrain = `
     float tooth = fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     float weave = sin(pixel.x * 2.1) * sin(pixel.y * 2.1);
     return 1.0 + 0.028 * tooth + 0.01 * weave;
+  }
+`;
+
+// The strokes of the pencil the cover was worked over with. They are drawn on the clouds, not on the picture:
+// a stroke is where planes in the world cut the surface of a cloud, so it stays on the cloud as the flight goes on.
+// Two sets of planes, the second for the strokes across the first where it is darkest. Each: the direction
+// across the strokes, and one that changes along them, on the flanks of the clouds as well as on top of them.
+export const STROKE_AXES: [number, number, number][] = [
+  [0.82, 0.57, 0],
+  [-0.47, 0.67, 0.57],
+  [0.34, 0.94, 0],
+  [-0.77, 0.28, 0.57],
+];
+// distance between the finest strokes, which are drawn on clouds at STROKE_DISTANCE: further away they are
+// twice, four times, ... as far apart, so that they are everywhere as dense in the picture
+export const STROKE_UNIT = 0.1;
+const STROKE_DISTANCE = 56;
+// the position of the camera is passed on in units of the finest strokes, modulo this many of them
+export const STROKE_PERIOD = 4096;
+
+const pencil = `
+  uniform mat4 uCameraWorld;
+  uniform mat4 uProjectionInverse;
+  // where the camera is along the four STROKE_AXES
+  uniform vec4 uStrokeOrigin;
+
+  ${viewRay}
+
+  // across, along: position in units of the distance between two strokes, which repeat after period strokes
+  float strokes(float across, float along, float period, float seed) {
+    float line = mod(floor(across), period);
+    float random = fract(sin((line + seed) * 91.7) * 43758.5453);
+    // a stroke wavers a little and ends after a while; some lines carry none
+    float waver = 0.18 * sin(6.2831853 * (along / 32.0 + random));
+    float core = 1.0 - smoothstep(0.06, 0.26, abs(fract(across + waver) - 0.5));
+    float piece = fract(along / exp2(2.0 + floor(random * 3.0)) + random * 5.0);
+    float drawn = smoothstep(0.0, 0.15, piece) * (1.0 - smoothstep(0.5, 0.72, piece)) * step(0.3, fract(random * 17.0));
+    return core * drawn;
+  }
+
+  // parallax: how close the cloud is, as the clouds are rendered with; calm: the same, averaged around the pixel
+  float pencil(vec3 color, float parallax, float calm) {
+    // no strokes on the sky, nor where the outline of a cloud blends into it
+    float cloud = smoothstep(0.004, 0.012, parallax) * (1.0 - smoothstep(0.08, 0.3, fwidth(parallax) / max(parallax, 0.001)));
+    if (cloud <= 0.0) return 1.0;
+    // the strokes follow the large forms of a cloud, not every ripple of its surface
+    float away = ${glsl(PARALLAX)} / (abs(calm - parallax) < 0.15 * parallax ? calm : parallax);
+    vec3 position = viewRay(vNdc) * away / ${glsl(STROKE_UNIT)};
+    vec4 across = uStrokeOrigin + vec4(
+      dot(position, vec3(${STROKE_AXES[0].map(glsl).join(', ')})),
+      dot(position, vec3(${STROKE_AXES[1].map(glsl).join(', ')})),
+      dot(position, vec3(${STROKE_AXES[2].map(glsl).join(', ')})),
+      dot(position, vec3(${STROKE_AXES[3].map(glsl).join(', ')}))
+    );
+
+    // the light parts of the clouds are left to the airbrush
+    float dark = 1.0 - smoothstep(0.2, 0.62, dot(color, vec3(0.3, 0.59, 0.11)));
+    float level = clamp(log2(away / ${glsl(STROKE_DISTANCE)}), 0.0, 7.0);
+    float blend = smoothstep(0.3, 0.7, fract(level));
+    float drawn = 0.0;
+    for (int i = 0; i < 2; i++) {
+      float scale = exp2(floor(level) + float(i));
+      float period = ${glsl(STROKE_PERIOD)} / scale;
+      float weight = i == 0 ? 1.0 - blend : blend;
+      drawn += weight * strokes(across.x / scale, across.y / scale, period, 0.0) * dark;
+      drawn += weight * strokes(across.z / scale, across.w / scale, period, 37.0) * smoothstep(0.6, 1.0, dark);
+    }
+    // far away they dissolve in the haze
+    cloud *= 1.0 - smoothstep(2200.0, 4400.0, away);
+    return 1.0 - 0.15 * min(drawn, 1.4) * cloud;
   }
 `;
 
@@ -773,9 +868,19 @@ export const backgroundFragmentShader = `
 
   ${cubicTexture}
   ${canvasGrain}
+  ${pencil}
 
   void main() {
-    gl_FragColor = vec4(cubicTexture(uTexture, vNdc * 0.5 + 0.5, uTextureSize).rgb * canvasGrain(), 1.0);
+    vec2 uv = vNdc * 0.5 + 0.5;
+    vec4 color = cubicTexture(uTexture, uv, uTextureSize);
+    vec2 around = 9.0 / uTextureSize;
+    float calm =
+      0.25 *
+      (texture(uTexture, uv + around).a +
+        texture(uTexture, uv - around).a +
+        texture(uTexture, uv + vec2(around.x, -around.y)).a +
+        texture(uTexture, uv + vec2(-around.x, around.y)).a);
+    gl_FragColor = vec4(color.rgb * canvasGrain() * pencil(color.rgb, color.a, calm), 1.0);
   }
 `;
 

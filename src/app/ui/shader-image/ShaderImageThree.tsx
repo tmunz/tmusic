@@ -86,11 +86,18 @@ export const ShaderImageThreePlane = ({
         } else {
           new TextureLoader().load(url, textureData => {
             setTextures(textures => {
-              const texture = { ...textures[id], data: textureData, loaded: true };
-              return { ...textures, [id]: texture };
+              const previous = textures[id];
+              if (previous?.url !== url) {
+                textureData.dispose();
+                return textures;
+              }
+              if (previous.data !== textureData) {
+                previous.data?.dispose();
+              }
+              return { ...textures, [id]: { url, data: textureData, loaded: true } };
             });
           });
-          return { ...textures, [id]: { loaded: false, url } };
+          return { ...textures, [id]: { loaded: !!textures[id]?.data, url, data: textures[id]?.data } };
         }
       });
     });
@@ -156,8 +163,10 @@ export const ShaderImageThreePlane = ({
     }
   });
 
+  const isMainImageMissing = DEFAULT_IMAGE in imageUrls && !textures[DEFAULT_IMAGE]?.loaded;
+
   return (
-    <mesh ref={ref}>
+    <mesh ref={ref} visible={!isMainImageMissing}>
       <planeGeometry />
       <primitive ref={materialRef} object={shaderMaterial} attach="material" transparency />
     </mesh>

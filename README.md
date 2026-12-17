@@ -26,6 +26,7 @@ Experience your favorite music like never before with dynamic, real-time visuali
 - Trans-Europe Express - Kraftwerk
 - AM - Arctic Monkeys
 - Currents - Tame Impala
+- Custom - Your own cover: upload an image, or let Spotify provide the cover of what plays
 
 ...an oscilloscope and many more!
 

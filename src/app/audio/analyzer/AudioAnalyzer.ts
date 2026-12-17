@@ -40,6 +40,9 @@ export abstract class AudioAnalyzer<Config extends BaseAnalyzerConfig> {
       splitter.connect(analyserRight, 1);
       this.analyserRightRef = analyserRight;
       this.audioDataRightRef = this.initializeBuffers(analyserRight);
+
+      this.connectChannel(splitter, 0, 0);
+      this.connectChannel(splitter, 1, 1);
     } else {
       const analyser = this.audioContext.createAnalyser();
       analyser.fftSize = fftSize;
@@ -49,10 +52,15 @@ export abstract class AudioAnalyzer<Config extends BaseAnalyzerConfig> {
       this.audioDataLeftRef = this.initializeBuffers(analyser);
       this.analyserRightRef = null;
       this.audioDataRightRef = null;
+
+      this.connectChannel(source, 0, 0);
     }
   }
 
   protected abstract configureSmoothness(analyser: AnalyserNode): void;
+
+  // channel: 0 = left or mono, 1 = right
+  protected connectChannel(_node: AudioNode, _output: number, _channel: number): void {}
 
   cleanup(): void {
     this.audioContext?.close();

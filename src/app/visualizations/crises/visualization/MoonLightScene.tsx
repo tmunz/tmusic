@@ -46,14 +46,26 @@ export const MoonLightScene = ({ width, height, sampleProvider }: MoonLightScene
         uniform int samplesActive;
         uniform float sampleDataAvg;
 
-        float _value(vec2 uv) {
-          float g = 1.5;
-          float topLeft = pow(texture2D(sampleData, uv).r, g);
-          float topRight = pow(texture2D(sampleData, uv + vec2(1. / sampleDataSize.x, 0.)).r, g);;
-          float bottomLeft = pow(texture2D(sampleData, uv + vec2(0., 1. / sampleDataSize.y)).r, g);;
-          float bottomRight = pow(texture2D(sampleData, uv + vec2(1. / sampleDataSize.x, 1. / sampleDataSize.y)).r, g);;
+        const vec3 DEEP = vec3(.322, .549, .357);
+        const vec3 BODY = vec3(.510, .769, .580);
+        const vec3 LIGHT = vec3(.816, .910, .769);
+        const vec3 SHADOW_DEEP = vec3(.208, .459, .318);
+        const vec3 SHADOW_BODY = vec3(.380, .612, .463);
+        const vec3 SHADOW_LIGHT = vec3(.502, .808, .612);
+        const float TONE_CONTRAST = 1.5;
+        const float TONE_MIDDLE = .52;
 
-          vec2 f = fract(uv * sampleDataSize);
+        vec3 _paint(float tone, vec3 deep, vec3 body, vec3 light) {
+          return tone < .5 ? mix(deep, body, tone * 2.) : mix(body, light, tone * 2. - 1.);
+        }
+
+        float _value(vec2 uv) {
+          vec2 sampleIndex = floor(uv * sampleDataSize);
+          vec2 f = uv * sampleDataSize - sampleIndex;
+          float topLeft = texture2D(sampleData, (sampleIndex + vec2(.5, .5)) / sampleDataSize).r;
+          float topRight = texture2D(sampleData, (sampleIndex + vec2(1.5, .5)) / sampleDataSize).r;
+          float bottomLeft = texture2D(sampleData, (sampleIndex + vec2(.5, 1.5)) / sampleDataSize).r;
+          float bottomRight = texture2D(sampleData, (sampleIndex + vec2(1.5, 1.5)) / sampleDataSize).r;
 
           float topInterp = mix(topLeft, topRight, f.x);
           float bottomInterp = mix(bottomLeft, bottomRight, f.x);
@@ -70,11 +82,12 @@ export const MoonLightScene = ({ width, height, sampleProvider }: MoonLightScene
           float wy = pow((uv.y - foreground) / h, 2.);
           vec2 perspectiveUv = vec2(wx, wy);
           float value = _value(perspectiveUv.yx);
-          vec4 waterColor = vec4(mix(vec3(.276, .549, .357), vec3(.851, .894, .729), value), 1.);
+          float tone = clamp(.5 + (value - TONE_MIDDLE) * TONE_CONTRAST, 0., 1.);
+          vec4 waterColor = vec4(_paint(tone, DEEP, BODY, LIGHT), 1.);
           vec4 imageColor = texture(image, uv);
-          vec2 shadowBoundary = vec2(.443, .565) + value * .01;
+          vec2 shadowBoundary = vec2(.443, .565) + (value - .5) * .004;
           if (imageColor.a < .5 && shadowBoundary.s < perspectiveUv.x && perspectiveUv.x < shadowBoundary.t) {
-            waterColor = mix(waterColor, vec4(.276, .549, .357, 1.), 0.5);
+            waterColor = vec4(_paint(tone, SHADOW_DEEP, SHADOW_BODY, SHADOW_LIGHT), 1.);
           }
           gl_FragColor = mix(waterColor, imageColor, imageColor.a);
         }

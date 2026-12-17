@@ -1,0 +1,63 @@
+.music-loader {
+  --music-loader-height: 2rem;
+
+  display: inline-flex;
+  flex-direction: row;
+  /* the bars grow from the middle, as sound is drawn */
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: var(--music-loader-height);
+  /* to be seen on whatever is behind it */
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+
+  span {
+    width: 4px;
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(to top, var(--color-action-hover), var(--color-action), var(--color-action-hover));
+    transform: scaleY(0.2);
+    /* each bar a little later than the one before: a wave; and a little slower: it never repeats quite the same */
+    animation: music-loader-beat calc(0.9s + var(--music-loader-bar) * 0.04s) ease-in-out infinite;
+    animation-delay: calc(var(--music-loader-bar) * -0.14s);
+  }
+
+  /* no jumping about for those who do not want it: a gentle breathing instead */
+  @media (prefers-reduced-motion: reduce) {
+    span {
+      transform: scaleY(0.5);
+      animation: music-loader-breathe 2.4s ease-in-out infinite;
+      animation-delay: 0s;
+    }
+  }
+}
+
+@keyframes music-loader-beat {
+  0%,
+  100% {
+    transform: scaleY(0.2);
+  }
+
+  20% {
+    transform: scaleY(1);
+  }
+
+  45% {
+    transform: scaleY(0.4);
+  }
+
+  70% {
+    transform: scaleY(0.75);
+  }
+}
+
+@keyframes music-loader-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}

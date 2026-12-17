@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { EffectComposer, DepthOfField } from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
-import { Group, PerspectiveCamera as ThreePerspectiveCamera, Vector3 } from 'three';
+import { Group, PerspectiveCamera as ThreePerspectiveCamera } from 'three';
 import { Banana } from './Banana';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 
@@ -11,15 +11,6 @@ export const BananaScene = ({ sampleProvider, depth = 20 }: { sampleProvider: Sa
   const cameraRef = useRef<ThreePerspectiveCamera>(null);
   const cameraDistance = 10;
   const [bananaPeeled, setBananaPeeled] = useState(false);
-
-  useEffect(() => {
-    const camera = cameraRef.current;
-    if (camera) {
-      camera.position.set(0, 0, cameraDistance);
-      camera.setFocalLength(80);
-      camera.lookAt(new Vector3(0, 0, 0));
-    }
-  }, [depth]);
 
   return (
     <Canvas dpr={[1, 2]} onClick={() => setBananaPeeled(b => !b)}>
@@ -42,7 +33,7 @@ export const BananaScene = ({ sampleProvider, depth = 20 }: { sampleProvider: Sa
           }
           focusRange={1.5}
           focalLength={0.1}
-          bokehScale={10}
+          bokehScale={2}
           blendFunction={BlendFunction.NORMAL}
         />
       </EffectComposer>

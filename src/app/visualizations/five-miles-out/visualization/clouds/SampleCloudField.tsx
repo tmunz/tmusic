@@ -1,11 +1,23 @@
 import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Cloud, Clouds } from '@react-three/drei';
-import { Vector3 } from 'three';
+import { Color, SRGBColorSpace, Vector3 } from 'three';
 import { useReferenceObject } from '../../../../utils/ReferenceObjectContext';
 import { createDummySampleProvider, SampleProvider } from '../../../../sampleProvider/SampleProvider';
 import { random } from '../../../../utils/Random';
 import { useSampleProviderActive } from '../../../../sampleProvider/useSampleProviderActive';
+
+// The colours of the cover painting: cream where the sun (on the right) lights the tops, blue-grey away from it
+// and in the shadows, and the pale gold of the haze towards the horizon.
+const LIT_BY_SUN = new Color().setRGB(1.0, 0.88, 0.62, SRGBColorSpace);
+const LIT_BY_SKY = new Color().setRGB(0.5, 0.62, 0.74, SRGBColorSpace);
+const HAZE = new Color().setRGB(1.0, 0.9, 0.74, SRGBColorSpace);
+// the base of a cloud against its top
+const SHADOW = '#56575f';
+const smoothstep = (from: number, to: number, value: number) => {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
 
 export interface SampleCloudFieldProps {
   position?: [number, number, number];
@@ -49,10 +61,6 @@ export const SampleCloudField = ({
     return clouds;
   }, [gridSize, size]);
 
-  const positionDisformation = (x: number, y: number): number => {
-    return (Math.pow(1.3 - x, 10) - y) * 100.0;
-  };
-
   useFrame(() => {
     if (!groupRef.current || !referenceObjectRef.current) return;
 
@@ -89,15 +97,18 @@ export const SampleCloudField = ({
       }
 
       if (cloudMaterialRefs.current[index]) {
+        // the sun stands on the right: warm light there, the cool light of the sky on the left
+        const towardsSun = smoothstep(0.2, 0.9, normalizedX);
+        // near the camera on the left lies the storm, far away everything dissolves in the haze
+        const storm = (1 - towardsSun) * smoothstep(0.35, 1, normalizedZ);
+        const haze = Math.pow(1 - normalizedZ, 2) * 0.7;
         cloudMaterialRefs.current[index].forEach((material: any) => {
           material.opacity = opacity;
-          const colorX = 1 - Math.pow(normalizedX - 0.9, 6);
-          const lightX = normalizedX - 0.2;
-          material.color.setHSL(
-            (normalizedX / 4) % 1,
-            Math.max(1.4 - 1.2 * normalizedZ - colorX * 0.6, 0),
-            Math.max(lightX + colorX * 0.5 - normalizedZ, 0)
-          );
+          material.color
+            .copy(LIT_BY_SKY)
+            .lerp(LIT_BY_SUN, towardsSun)
+            .multiplyScalar((1.15 + 1.5 * towardsSun) * (1 - 0.65 * storm) * 2.7)
+            .lerp(HAZE, haze);
         });
       }
 
@@ -129,16 +140,45 @@ export const SampleCloudField = ({
           }}
         >
           <Clouds>
+            {/* the body of the cloud, in its own shadow ... */}
             <Cloud
               seed={index}
               segments={2}
               concentrate="inside"
               bounds={[itemSize, 1, itemSize]}
-              opacity={0.4}
+              opacity={0.5}
               speed={isActive ? 0.2 : 0}
-              color="#ffffff" // `#${Math.floor(random(index) * 16777215).toString(16).padStart(6, '0')}`
+              color={SHADOW}
               volume={itemSize * 0.2}
               smallestVolume={itemSize * 0.1}
+              growth={0.5}
+            />
+            {/* ... and the billows on top of it, which catch the light */}
+            <Cloud
+              seed={index + 1000}
+              position={[itemSize * 0.15, itemSize * 0.3, 0]}
+              segments={4}
+              concentrate="inside"
+              bounds={[itemSize * 0.8, 1, itemSize * 0.8]}
+              opacity={0.75}
+              speed={isActive ? 0.2 : 0}
+              color="#dcdcdf"
+              volume={itemSize * 0.13}
+              smallestVolume={itemSize * 0.07}
+              growth={0.5}
+            />
+            {/* ... and their crests, which stand in the full light */}
+            <Cloud
+              seed={index + 2000}
+              position={[itemSize * 0.2, itemSize * 0.42, 0]}
+              segments={4}
+              concentrate="inside"
+              bounds={[itemSize * 0.7, 1, itemSize * 0.7]}
+              opacity={0.9}
+              speed={isActive ? 0.2 : 0}
+              color="#ffffff"
+              volume={itemSize * 0.13}
+              smallestVolume={itemSize * 0.08}
               growth={0.5}
             />
           </Clouds>

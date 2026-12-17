@@ -10,9 +10,10 @@ import { SpectrumAnalyzerConfig } from '../audio/analyzer/spectrum/SpectrumAnaly
 interface SampleProviderProps {
   onSampleProviderChange: (sampleProvider: SampleProvider) => void;
   config: Record<string, any>;
+  onActiveChange?: (isActive: boolean) => void;
 }
 
-export const SampleProviderComponent = ({ onSampleProviderChange, config }: SampleProviderProps) => {
+export const SampleProviderComponent = ({ onSampleProviderChange, config, onActiveChange }: SampleProviderProps) => {
   const [streamProvider, setStreamProvider] = useState<Promise<MediaStream | null>>(Promise.resolve(null));
 
   const { analyzerConfig, analyzer } = useMemo(() => {
@@ -37,5 +38,5 @@ export const SampleProviderComponent = ({ onSampleProviderChange, config }: Samp
     onSampleProviderChange(sampleProvider);
   }, [sampleProvider, onSampleProviderChange]);
 
-  return <Audio onChange={sp => setStreamProvider(sp)} />;
+  return <Audio onChange={sp => setStreamProvider(sp)} onActiveChange={onActiveChange} />;
 };

@@ -1,0 +1,29 @@
+.custom-cover-menu {
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  p {
+    text-align: left;
+  }
+
+  /* the upload, and below it the way back to no image */
+  .custom-cover-menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .custom-cover-menu-file {
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+  }
+}

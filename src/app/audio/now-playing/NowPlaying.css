@@ -1,0 +1,58 @@
+/* placed by the menubar, whatever it is nested in there */
+.menubar .now-playing {
+  /* the height of a button, and the room that the buttons on either side of the center take up */
+  --now-playing-row: 56px;
+  --now-playing-side: 20rem;
+
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  height: var(--now-playing-row);
+  max-width: calc(100% - 2 * var(--now-playing-side));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.2;
+  color: var(--color-text);
+  /* readable on whatever the visualization shows */
+  text-shadow:
+    0 0 2px rgba(0, 0, 0, 0.9),
+    0 0 12px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.3s ease;
+
+  .now-playing-title,
+  .now-playing-subtitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .now-playing-title {
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .now-playing-subtitle {
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+  }
+
+  /* a narrow screen has no room between the buttons: one row up, beside Spotify with its search and its buttons */
+  @media (max-width: 900px) {
+    bottom: var(--now-playing-row);
+    left: 0.75rem;
+    right: 30rem;
+    max-width: none;
+    transform: none;
+    text-align: left;
+  }
+}
+
+/* an open panel of the menubar reaches over the bottom row: the label makes way */
+.menubar:has(.collapsible-menubar-item > .icon-toggle-active) .now-playing {
+  opacity: 0;
+}
