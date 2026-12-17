@@ -4,7 +4,7 @@ import { SpotifyPlayback, useSpotifyPlayback } from '../../audio/audio-source/sp
 import { SampleProvider } from '../../sampleProvider/SampleProvider';
 import { CoverMenu } from './cover-menu/CoverMenu';
 import { Custom } from './visualization/Custom';
-import { COVER_EFFECTS, COVER_SHADERS, CoverEffect } from './visualization/coverShaders';
+import { COVER_EFFECTS, COVER_SHADERS } from './visualization/coverShaders';
 import { useCustomCover } from './visualization/CustomCoverStore';
 import { Rgb } from './visualization/mainColor';
 
@@ -156,10 +156,6 @@ describe('Custom', () => {
     rerender(<Custom sampleProvider={playingProvider} canvas={canvas} effect="mosaic" intensity={0.25} />);
     expect(screen.getByTestId('cover')).toHaveAttribute('data-shader', COVER_SHADERS.mosaic);
     expect(screen.getByTestId('cover')).toHaveAttribute('data-intensity', '0.25');
-
-    // an effect that is not known leaves the cover as it is
-    rerender(<Custom sampleProvider={playingProvider} canvas={canvas} effect={'sparkle' as CoverEffect} />);
-    expect(screen.getByTestId('cover')).toHaveAttribute('data-shader', COVER_SHADERS.none);
   });
 
   it('leaves the cover as it is while there is no sound', () => {

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
-import { COVER_SHADERS, CoverEffect } from './coverShaders';
+import { COVER_EFFECTS, COVER_SHADERS, CoverEffect } from './coverShaders';
 import { getLows, getMusicLevels, NO_MUSIC } from './musicLevels';
 
 const lowsOf = (sampleProvider?: SampleProvider) => getLows(sampleProvider?.samples ?? []);
@@ -48,7 +48,7 @@ export const CoverImage = ({ url, width, height, sampleProvider, effect, intensi
       width={width}
       height={height}
       getUniforms={getUniforms}
-      fragmentShader={COVER_SHADERS[effect] ?? COVER_SHADERS.none}
+      fragmentShader={COVER_SHADERS[effect] ?? COVER_EFFECTS[0]}
     />
   );
 };

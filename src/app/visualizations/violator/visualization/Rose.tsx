@@ -95,6 +95,16 @@ export const Rose = ({ width, height, sampleProvider, depth = 2, leafsPerBranch 
         return smoothstep(strokeWidth, strokeWidth - .5 / max(vSize.x, vSize.y), dist);
       }
 
+      // a line that ends in a point at b
+      float _thorn(vec2 uv, vec2 a, vec2 b, float strokeWidth) {
+        vec2 pa = uv - a;
+        vec2 ba = b - a;
+        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+        float dist = length(pa - h * ba);
+        float width = strokeWidth * (1. - h);
+        return smoothstep(width, width - .5 / max(vSize.x, vSize.y), dist);
+      }
+
       vec4 _drawLine(vec4 c, vec4 color1, vec4 color2, vec2 uv, vec2 a, vec2 b, float strokeWidth) {
         c = mix(c, color1, _line(uv, a, b, strokeWidth));
         c = mix(c, color2, _line(uv, a, b, strokeWidth * .2));
@@ -152,6 +162,8 @@ export const Rose = ({ width, height, sampleProvider, depth = 2, leafsPerBranch 
         for (int d = 0; d < depth; d++) {
           float mainAngle = 0.;
           mainEnd = current + baseLength * vec2(sin(mainAngle), cos(mainAngle));
+          vec2 thorn = mix(current, mainEnd, .5);
+          c = mix(c, color1, _thorn(uv, thorn, thorn + vec2((1. - 2. * float(d % 2)) * .024, -.01), STROKE_WIDTH * 1.5));
           c = _drawLine(c, color1, color2, uv, current, mainEnd, STROKE_WIDTH);
           current = mainEnd;
           float branchAngle = (float(d % 2) * 2. - 1.) * angleOffset;
@@ -184,6 +196,8 @@ export const Rose = ({ width, height, sampleProvider, depth = 2, leafsPerBranch 
  
         float mainAngle = 0.;
         mainEnd = current + 2. * baseLength * vec2(sin(mainAngle), cos(mainAngle));
+        vec2 thorn = mix(current, mainEnd, .3);
+        c = mix(c, color1, _thorn(uv, thorn, thorn + vec2(.024, -.01), STROKE_WIDTH * 1.5));
         c = _drawLine(c, color1, color2, uv, current, mainEnd, STROKE_WIDTH);
         vec2 blossomUv = _blossomShape(_transformUv(uv, mainEnd, mainAngle, blossomScale));
         float maskX = smoothstep(0., 1. / vSize.x, blossomUv.x) * smoothstep(1. + 1. / vSize.x, 1., blossomUv.x);

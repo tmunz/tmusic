@@ -27,6 +27,8 @@ import arcticMonkeysAM from './arctic-monkeys-am';
 import oscilloscope from './oscilloscope';
 import musicForTheMasses from './music-for-the-masses';
 import custom from './custom';
+import dieMenschMaschine from './die-mensch-maschine';
+import computerwelt from './computerwelt';
 
 export default [
   unknownPleasures,
@@ -35,6 +37,8 @@ export default [
   tron,
   transEuropeExpress,
   radioActivity,
+  dieMenschMaschine,
+  computerwelt,
   xx,
   violator,
   musicForTheMasses,
@@ -60,8 +64,7 @@ export default [
   custom,
 ];
 
-// Kraftwerk - Mensch-Maschine / Computerwelt
-// The Sounds - Crossing the Rubicon / Something to Die For
+// The Sounds - Something to Die For
 // Brockdorff Klang Labor
 // Mogwai - Every Country's Sun
 // Kite - VI

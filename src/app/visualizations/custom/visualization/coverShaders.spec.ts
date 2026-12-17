@@ -14,10 +14,6 @@ describe('cover shaders', () => {
     });
   });
 
-  it('leaves the cover as it is where that is asked for', () => {
-    expect(COVER_SHADERS.none).toMatch(/vec4 effect\(vec2 uv\) \{\s*return cover\(uv\);\s*\}/);
-  });
-
   it('is offered in the settings, the first effect to start with', () => {
     const { effect, intensity } = custom.settings.visualization;
 

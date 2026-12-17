@@ -12,11 +12,11 @@ const enTuCalle: Visualization = {
   design: 'Mondrian-inspired',
   imgSrc: require('./en-tu-calle.jpg'),
   description:
-    "Mondrian-inspired album artwork has appeared throughout music history. One of the most creative interpretations of this style comes from Los Flechazos' EP 'En tu calle'. The Spanish band seamlessly integrates themselves into the geometric composition, transforming the classic aesthetic into a fresh visual experience. Explore the info tab to learn more about Piet Mondrian's composition approach and create your own artwork.",
+    "Mondrian-inspired album artwork has appeared throughout music history. One of the most creative interpretations of this style comes from Los Flechazos' EP 'En tu calle'. The Spanish band seamlessly integrates themselves into the geometric composition, transforming the classic aesthetic into a fresh visual experience. Here the music composes paintings of its own: each strong beat draws new lines into a tile and colors a part of it, blue for low, red for mid and yellow for high sounds. Explore the info tab to learn more about Piet Mondrian's composition approach and create your own artwork.",
   component: EnTuCalle,
   color: '#f9f9f9',
   settings: {
-    samples: new SpectrumAnalyzerConfig({ frequencyBands: 6, sampleSize: 60 }).settings(),
+    samples: new SpectrumAnalyzerConfig({ frequencyBands: 32, sampleSize: 60 }).settings(),
     visualization: {
       borderWidth: {
         id: 'borderWidth',
