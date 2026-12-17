@@ -20,6 +20,11 @@ module.exports = (env) => {
       test: /\.(j|t)sx?$/,
       exclude: /node_modules/,
       loader: 'babel-loader',
+      // Babel compiles JSX for development unless it is told otherwise, and React's production build
+      // cannot run that: tell it which of the two is being built.
+      options: {
+        envName: env.env === 'production' ? 'production' : 'development',
+      },
     }, {
       test: /\.(ttf|eot|svg|otf)(\?v=[0-9]\.[0-9]\.[0-9])?$/,
       type: 'asset/resource',

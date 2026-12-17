@@ -20,8 +20,8 @@ export const IDLE_MOVEMENT_CHARACTERISTICS: TurnCharacteristics & SpeedCharacter
 };
 
 export const useCompanionIdle = (
-  companionRef: RefObject<Object3D>,
-  targetRef: RefObject<Object3D>,
+  companionRef: RefObject<Object3D | null>,
+  targetRef: RefObject<Object3D | null>,
   config?: CompanionIdleConfig
 ) => {
   const targetBasePositionRef = useRef(new Vector3());

@@ -1,22 +1,22 @@
 import { useTronStore } from '../state/TronStore';
 
+// Reads the speeds when asked instead of subscribing to them: they change on every frame, and a
+// subscription would re-render the caller just as often.
 export const useSpeedControl = (id: string) => {
-  const updateSpeed = useTronStore(state => state.updateSpeed);
-  const character = useTronStore(state => state.characters[id]);
-
-  const targetSpeed = character?.speed.target ?? 0;
-  const actualSpeed = character?.speed.actual ?? 0;
-
   const updateActualSpeed = (delta: number, acceleration: number, deceleration: number) => {
-    let newActual = actualSpeed;
+    const { characters, updateSpeed } = useTronStore.getState();
+    const speed = characters[id]?.speed;
+    if (!speed) return;
+    const { actual, target } = speed;
+    let newActual = actual;
 
-    if (actualSpeed < targetSpeed) {
-      newActual = Math.min(targetSpeed, actualSpeed + acceleration * delta);
-    } else if (actualSpeed > targetSpeed) {
-      newActual = Math.max(targetSpeed, actualSpeed - deceleration * delta);
+    if (actual < target) {
+      newActual = Math.min(target, actual + acceleration * delta);
+    } else if (actual > target) {
+      newActual = Math.max(target, actual - deceleration * delta);
     }
 
-    if (newActual !== actualSpeed) {
+    if (newActual !== actual) {
       updateSpeed(id, newActual);
     }
   };

@@ -1,23 +1,34 @@
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useAppState, VisualizationAction } from '../../../AppContext';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Cloud, Sky } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
 import { Airplane } from './airplane/Airplane';
-import { Stats } from '@react-three/drei';
-import { useRef, useState, useEffect } from 'react';
-import { HorizonClouds } from './clouds/HorizonClouds';
-import { ReferenceObjectProvider, useReferenceObject } from '../../../utils/ReferenceObjectContext';
+import { Cloud, Stats } from '@react-three/drei';
+import { Fragment, useState, useEffect } from 'react';
+import { ReferenceObjectProvider } from '../../../utils/ReferenceObjectContext';
 import { ReferenceObjectCamera } from './ReferenceObjectCamera';
+import { CloudScape } from './clouds/CloudScape';
+import { SkyBackdrop } from './clouds/SkyBackdrop';
 import { SampleCloudField } from './clouds/SampleCloudField';
+import { SUN_DIRECTION } from './clouds/cloudScapeShader';
+
+// how the clouds are made; sky, airplane and camera are the same for both
+export type CloudStyle = 'billboard' | 'volumetric';
 
 export interface FiveMilesOutSceneProps {
   width: number;
   height: number;
   sampleProvider: SampleProvider;
   intensity?: number;
+  clouds?: CloudStyle;
 }
 
-export const FiveMilesOutScene = ({ width, height, sampleProvider, intensity = 0.5 }: FiveMilesOutSceneProps) => {
+export const FiveMilesOutScene = ({
+  width,
+  height,
+  sampleProvider,
+  intensity = 0.5,
+  clouds = 'billboard',
+}: FiveMilesOutSceneProps) => {
   const [landingGear, setLandingGear] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
   const [locked, setLocked] = useState(true);
@@ -58,54 +69,46 @@ export const FiveMilesOutScene = ({ width, height, sampleProvider, intensity = 0
         style={{ width, height, display: 'block' }}
       >
         {debugMode && <Stats />}
-        <ambientLight intensity={2} color="#fffadd" />
-        <directionalLight position={[2, 1, -1]} intensity={3} color="#ffffff" />
-        <directionalLight position={[3, 1, -5]} intensity={6} color="#fffadd" />
+        {/* the sky from above and the clouds from below */}
+        <hemisphereLight intensity={2.8} color="#e6ecf5" groundColor="#8d8a84" />
+        {/* the sun, and the bright sky around it */}
+        <directionalLight position={SUN_DIRECTION} intensity={7} color="#fff1cf" />
+        <directionalLight position={[2, 1.5, -1]} intensity={2.5} color="#fff8ea" />
+        {/* light from the side of the camera, which shows the side of the airplane that is turned away from the sun */}
+        <directionalLight position={[-3, 1.2, 4]} intensity={1.3} color="#f2eee4" />
         <ReferenceObjectProvider>
-          <CustomSky />
-          <SampleCloudField
-            position={[0, -150, -500]}
-            size={1500}
-            sampleProvider={sampleProvider}
-            heightScale={intensity}
-          />
-          <HorizonClouds size={1000} />
-          <Airplane
-            rotation={[0.0, 0.0, 0.18]}
-            isReferenceObject
-            landingGear={landingGear}
-            speed={12000 / sampleProvider.sampleSize}
-            locked={locked}
-          />
-          <ReferenceObjectCamera offset={CAMERA_OFFSET} targetOffset={CAMERA_TARGET_OFFSET} />
+          {clouds === 'billboard' && (
+            <SampleCloudField
+              position={[0, -150, -500]}
+              size={1500}
+              sampleProvider={sampleProvider}
+              heightScale={intensity}
+            />
+          )}
+          {/* When the kind of clouds changes, the flight starts over, next to the cloud mountain on the left. */}
+          <Fragment key={clouds}>
+            <Airplane
+              rotation={[0.0, 0.0, 0.18]}
+              isReferenceObject
+              landingGear={landingGear}
+              speed={12000 / sampleProvider.sampleSize}
+              locked={locked}
+            />
+            <ReferenceObjectCamera offset={CAMERA_OFFSET} targetOffset={CAMERA_TARGET_OFFSET} />
+            {/* after airplane and camera, so that sky and clouds are rendered for where both are in this frame */}
+            {clouds === 'volumetric' ? (
+              <CloudScape sampleProvider={sampleProvider} heightScale={intensity} />
+            ) : (
+              <SkyBackdrop />
+            )}
+          </Fragment>
         </ReferenceObjectProvider>
-        <group position={[-80, -20, -200]} scale={10}>
-          <Cloud color="#4c4c4c" opacity={0.7} seed={2} fade={0} growth={10} speed={1} />
-        </group>
+        {clouds === 'billboard' && (
+          <group position={[-80, -20, -200]} scale={10}>
+            <Cloud color="#4c4c4c" opacity={0.7} seed={2} fade={0} growth={10} speed={1} />
+          </group>
+        )}
       </Canvas>
     </div>
-  );
-};
-
-const CustomSky = () => {
-  const skyRef = useRef<any>(null);
-  const { referenceObjectRef } = useReferenceObject();
-
-  useFrame(() => {
-    if (!referenceObjectRef.current || !skyRef.current) return;
-    skyRef.current.position.copy(referenceObjectRef.current.position);
-  });
-
-  return (
-    <Sky
-      ref={skyRef}
-      distance={2000000000000000000}
-      azimuth={0.26}
-      inclination={0.51}
-      turbidity={1.1}
-      rayleigh={0.25}
-      mieCoefficient={0.005}
-      mieDirectionalG={0.995}
-    />
   );
 };

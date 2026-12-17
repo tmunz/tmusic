@@ -3,7 +3,7 @@ import { RefObject, useEffect } from 'react';
 import { Object3D } from 'three';
 
 interface BirdsEyeCameraProps {
-  targetRef: RefObject<Object3D>;
+  targetRef: RefObject<Object3D | null>;
   height?: number;
 }
 

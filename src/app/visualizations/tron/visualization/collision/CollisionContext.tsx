@@ -9,13 +9,24 @@ export interface CollisionObject {
   [key: string]: any;
 }
 
+export type CollisionFilter = (object: CollisionObject) => boolean;
+
+// Cells are keyed by one number instead of an "x,z" string: lookups happen thousands of times a
+// frame once programs plan their routes, and strings would have to be built for each of them.
+const CELL_RANGE = 1 << 20;
+const cellKey = (cellX: number, cellZ: number) => (cellX + CELL_RANGE) * (CELL_RANGE * 2) + (cellZ + CELL_RANGE);
+
 interface CollisionContextType {
   registerObject: (obj: CollisionObject) => void;
   unregisterObject: (id: string) => void;
   checkCollision: (obj: CollisionObject) => CollisionObject[];
   getObjectById: (id: string) => CollisionObject | undefined;
   getCellSize: () => number;
-  isCellOccupied: (x: number, z: number) => boolean;
+  // Whether anything is registered in the cell at this point. Objects for which ignore returns
+  // true do not count.
+  isCellOccupied: (x: number, z: number, ignore?: CollisionFilter) => boolean;
+  // Whether the footprint (bounding box seen from above) of anything comes within radius of this point.
+  isAreaOccupied: (x: number, z: number, radius: number, ignore?: CollisionFilter) => boolean;
   // for debugging, but do not use in production code
   _getAllObjects: () => CollisionObject[];
   _getAllCells: () => { cell: string; position: THREE.Vector3; occupied: boolean }[];
@@ -38,7 +49,7 @@ export const useCollision = () => {
 
 export const CollisionProvider = ({ children, cellSize = 1 }: CollisionProviderProps) => {
   const objectsRef = useRef<Map<string, CollisionObject>>(new Map());
-  const cellsRef = useRef<Map<string, Set<CollisionObject>>>(new Map());
+  const cellsRef = useRef<Map<number, Set<CollisionObject>>>(new Map());
 
   useEffect(() => {
     return () => {
@@ -48,8 +59,8 @@ export const CollisionProvider = ({ children, cellSize = 1 }: CollisionProviderP
   }, []);
 
   const value = useMemo<CollisionContextType>(() => {
-    const getCells = (bbox: THREE.Box3): string[] => {
-      const result: string[] = [];
+    const getCells = (bbox: THREE.Box3): number[] => {
+      const result: number[] = [];
       const minCellX = Math.floor(bbox.min.x / cellSize);
       const maxCellX = Math.floor(bbox.max.x / cellSize);
       const minCellZ = Math.floor(bbox.min.z / cellSize);
@@ -57,7 +68,7 @@ export const CollisionProvider = ({ children, cellSize = 1 }: CollisionProviderP
 
       for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
         for (let cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
-          result.push(`${cellX},${cellZ}`);
+          result.push(cellKey(cellX, cellZ));
         }
       }
 
@@ -182,15 +193,16 @@ export const CollisionProvider = ({ children, cellSize = 1 }: CollisionProviderP
     const _getAllCells = (): { cell: string; position: THREE.Vector3; occupied: boolean }[] => {
       const cells: { cell: string; position: THREE.Vector3; occupied: boolean }[] = [];
 
-      cellsRef.current.forEach((objectIds, cellKey) => {
-        const [cellX, cellZ] = cellKey.split(',').map(Number);
+      cellsRef.current.forEach((objects, key) => {
+        const cellX = Math.floor(key / (CELL_RANGE * 2)) - CELL_RANGE;
+        const cellZ = (key % (CELL_RANGE * 2)) - CELL_RANGE;
         const centerX = cellX * cellSize + cellSize / 2;
         const centerZ = cellZ * cellSize + cellSize / 2;
 
         cells.push({
-          cell: cellKey,
+          cell: `${cellX},${cellZ}`,
           position: new THREE.Vector3(centerX, 0, centerZ),
-          occupied: objectIds.size > 0,
+          occupied: objects.size > 0,
         });
       });
 
@@ -199,10 +211,35 @@ export const CollisionProvider = ({ children, cellSize = 1 }: CollisionProviderP
 
     const getCellSize = () => cellSize;
 
-    const isCellOccupied = (x: number, z: number): boolean => {
-      const cellKey = `${Math.floor(x / cellSize)},${Math.floor(z / cellSize)}`;
-      const cellSet = cellsRef.current.get(cellKey);
-      return !!cellSet && cellSet.size > 0;
+    const isCellOccupied = (x: number, z: number, ignore?: CollisionFilter): boolean => {
+      const cellSet = cellsRef.current.get(cellKey(Math.floor(x / cellSize), Math.floor(z / cellSize)));
+      if (!cellSet || cellSet.size === 0) return false;
+      if (!ignore) return true;
+      for (const object of cellSet) {
+        if (!ignore(object)) return true;
+      }
+      return false;
+    };
+
+    const isAreaOccupied = (x: number, z: number, radius: number, ignore?: CollisionFilter): boolean => {
+      const minCellX = Math.floor((x - radius) / cellSize);
+      const maxCellX = Math.floor((x + radius) / cellSize);
+      const minCellZ = Math.floor((z - radius) / cellSize);
+      const maxCellZ = Math.floor((z + radius) / cellSize);
+      for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
+        for (let cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+          const cellSet = cellsRef.current.get(cellKey(cellX, cellZ));
+          if (!cellSet) continue;
+          for (const object of cellSet) {
+            if (ignore && ignore(object)) continue;
+            const { min, max } = object.boundingBox;
+            const dx = x < min.x ? min.x - x : x > max.x ? x - max.x : 0;
+            const dz = z < min.z ? min.z - z : z > max.z ? z - max.z : 0;
+            if (dx * dx + dz * dz < radius * radius) return true;
+          }
+        }
+      }
+      return false;
     };
 
     return {
@@ -212,6 +249,7 @@ export const CollisionProvider = ({ children, cellSize = 1 }: CollisionProviderP
       getObjectById,
       getCellSize,
       isCellOccupied,
+      isAreaOccupied,
       _getAllObjects,
       _getAllCells,
     };

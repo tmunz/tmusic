@@ -1,4 +1,4 @@
-import { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import { useRef, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { SampleProvider } from '../../../../sampleProvider/SampleProvider';
 import { useLightWallSoundMaterial } from './LightWallSoundMaterial';
 import { useCollision } from '../collision/CollisionContext';
@@ -49,6 +49,7 @@ export const LightWall = forwardRef<LightWallHandle, LightWallProps>(
     const up = useRef(new Vector3(0, 1, 0));
     const registeredSegments = useRef<Set<string>>(new Set());
     const geometryNeedsUpdate = useRef(false);
+    const baseColor = useMemo(() => new Color(color), [color]);
 
     const material = useLightWallSoundMaterial({
       sampleProvider,
@@ -149,7 +150,6 @@ export const LightWall = forwardRef<LightWallHandle, LightWallProps>(
         const colors = colorAttribute.current.array as Float32Array;
         const uvs = (trailGeometry.current.getAttribute('uv') as BufferAttribute).array as Float32Array;
         const sideMarks = (trailGeometry.current.getAttribute('sideMark') as BufferAttribute).array as Float32Array;
-        const baseColor = new Color(color);
         for (let i = 0; i < trailPoints.current.length; i++) {
           const point = trailPoints.current[i];
           const baseIndex = i * 4 * 3;
@@ -251,7 +251,6 @@ export const LightWall = forwardRef<LightWallHandle, LightWallProps>(
         trailGeometry.current.addGroup(0, 6 + numQuads * 24, 0);
 
         trailGeometry.current.setDrawRange(0, 6 + numQuads * 24);
-        trailGeometry.current.computeBoundingSphere();
       } else {
         trailGeometry.current.setDrawRange(0, 0);
       }
@@ -275,7 +274,9 @@ export const LightWall = forwardRef<LightWallHandle, LightWallProps>(
 
     return (
       <>
-        <mesh renderOrder={10}>
+        {/* Never culled: the wall is always where the action is, and bounds over every
+            vertex of the buffer (used or not) would have to be recomputed each frame. */}
+        <mesh renderOrder={10} frustumCulled={false}>
           <bufferGeometry ref={trailGeometry} />
           <primitive object={material} attach="material" />
         </mesh>

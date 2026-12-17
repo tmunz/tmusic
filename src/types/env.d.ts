@@ -6,3 +6,5 @@ declare const process: {
     IS_EXTENSION: string;
   };
 };
+
+declare module '*.css';

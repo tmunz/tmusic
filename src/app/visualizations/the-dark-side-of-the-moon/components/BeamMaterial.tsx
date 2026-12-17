@@ -1,4 +1,4 @@
-import { extend, Object3DNode } from '@react-three/fiber';
+import { extend, ThreeElement } from '@react-three/fiber';
 import { shaderMaterial } from '@react-three/drei';
 import { DataTexture, ShaderMaterial } from 'three';
 
@@ -99,10 +99,8 @@ export interface BeamMaterial {
   sampleRatio?: number;
 }
 
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      beamMaterial: Object3DNode<ShaderMaterial, typeof ShaderMaterial> & Partial<BeamMaterial>;
-    }
+declare module '@react-three/fiber' {
+  interface ThreeElements {
+    beamMaterial: ThreeElement<typeof ShaderMaterial> & Partial<BeamMaterial>;
   }
 }

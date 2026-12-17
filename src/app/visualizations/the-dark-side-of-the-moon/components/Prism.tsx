@@ -1,10 +1,10 @@
 import { forwardRef } from 'react';
-import { GroupProps, useLoader } from '@react-three/fiber';
+import { ThreeElements, useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three-stdlib';
 import { BufferGeometry, DoubleSide, Mesh } from 'three';
 import { MeshTransmissionMaterial } from '@react-three/drei';
 
-export const Prism = forwardRef<Mesh, GroupProps>((props, ref) => {
+export const Prism = forwardRef<Mesh, Omit<ThreeElements['group'], 'ref'>>((props, ref) => {
   const file = useLoader(GLTFLoader, require('../assets/prism.glb')) as unknown as {
     nodes: { Cone: { geometry: BufferGeometry } };
   };

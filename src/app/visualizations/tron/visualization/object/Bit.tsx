@@ -17,7 +17,7 @@ interface BitProps {
   position?: [number, number, number];
   scale?: number;
   activated?: boolean;
-  warningLevel?: RefObject<number>;
+  warningLevel?: RefObject<number | null>;
 }
 
 export const Bit = ({ position = [0, 0, 0], scale = 1, activated = false, warningLevel }: BitProps) => {

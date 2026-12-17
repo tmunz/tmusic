@@ -55,48 +55,7 @@ export const useWireframeDestruct = ({
 
     wireframeClone.traverse(child => {
       if (child instanceof Mesh && child.geometry) {
-        const wireframeMaterial = new ShaderMaterial({
-          uniforms: {
-            color: { value: new Color(color) },
-            revealProgress: { value: 1.0 },
-            opacity: { value: 0.0 },
-            minY: { value: minY },
-            maxY: { value: maxY },
-          },
-          vertexShader: `
-            varying vec3 vPosition;
-            void main() {
-              vPosition = position;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-          `,
-          fragmentShader: `
-            uniform vec3 color;
-            uniform float revealProgress;
-            uniform float opacity;
-            uniform float minY;
-            uniform float maxY;
-            varying vec3 vPosition;
-            
-            void main() {
-              float normalizedY = (vPosition.y - minY) / (maxY - minY);
-              
-              if (normalizedY > revealProgress) {
-                discard;
-              }
-              
-              float edgeFade = smoothstep(revealProgress - 0.05, revealProgress, normalizedY);
-              float alpha = (1.0 - edgeFade * 0.3) * opacity;
-              
-              gl_FragColor = vec4(color, alpha);
-            }
-          `,
-          transparent: true,
-          wireframe: true,
-          side: DoubleSide,
-          depthTest: true,
-          depthWrite: false,
-        });
+        const wireframeMaterial = createWireframeDestructMaterial(color, minY, maxY);
 
         child.material = wireframeMaterial;
         child.visible = true;
@@ -199,3 +158,48 @@ export const useWireframeDestruct = ({
     animate,
   };
 };
+
+export function createWireframeDestructMaterial(color: string, minY: number, maxY: number) {
+  return new ShaderMaterial({
+    uniforms: {
+      color: { value: new Color(color) },
+      revealProgress: { value: 1.0 },
+      opacity: { value: 0.0 },
+      minY: { value: minY },
+      maxY: { value: maxY },
+    },
+    vertexShader: `
+            varying vec3 vPosition;
+            void main() {
+              vPosition = position;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+    fragmentShader: `
+            uniform vec3 color;
+            uniform float revealProgress;
+            uniform float opacity;
+            uniform float minY;
+            uniform float maxY;
+            varying vec3 vPosition;
+            
+            void main() {
+              float normalizedY = (vPosition.y - minY) / (maxY - minY);
+              
+              if (normalizedY > revealProgress) {
+                discard;
+              }
+              
+              float edgeFade = smoothstep(revealProgress - 0.05, revealProgress, normalizedY);
+              float alpha = (1.0 - edgeFade * 0.3) * opacity;
+              
+              gl_FragColor = vec4(color, alpha);
+            }
+          `,
+    transparent: true,
+    wireframe: true,
+    side: DoubleSide,
+    depthTest: true,
+    depthWrite: false,
+  });
+}

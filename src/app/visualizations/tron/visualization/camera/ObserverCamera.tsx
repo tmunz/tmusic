@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { forwardRef, useRef } from 'react';
 import { Object3D } from 'three';
 
-export const ObserverCamera = forwardRef<any, { targetRef: React.RefObject<Object3D> }>(({ targetRef }, ref) => {
+export const ObserverCamera = forwardRef<any, { targetRef: React.RefObject<Object3D | null> }>(({ targetRef }, ref) => {
   const controlsRef = useRef<any>(null);
 
   useFrame(() => {

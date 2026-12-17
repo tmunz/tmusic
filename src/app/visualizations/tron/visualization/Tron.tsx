@@ -72,7 +72,7 @@ const TronScene = ({ sampleProvider, debugMode }: TronSceneProps) => {
   const companionId = useTronStore(state => state.getUserCharacter()?.companionId ?? '');
 
   const isActive = useSampleProviderActive(sampleProvider);
-  const [minimapCanvas, setMinimapCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [minimapElement, setMinimapElement] = useState<HTMLElement | null>(null);
   const [isWindowActive, setIsWindowActive] = useState(true);
   const userRef = useRef<Object3D>(null);
   const companionRef = useRef<Object3D>(null);
@@ -172,7 +172,7 @@ const TronScene = ({ sampleProvider, debugMode }: TronSceneProps) => {
             <LightCycleBattle
               userRef={userRef}
               sampleProvider={effectiveSampleProvider}
-              minimapCanvas={minimapCanvas}
+              minimapElement={minimapElement}
               debugMode={debugMode >= DebugMode.ALL}
             />
           </Suspense>
@@ -181,7 +181,7 @@ const TronScene = ({ sampleProvider, debugMode }: TronSceneProps) => {
       <LightCycleBattleUi
         userCharacterColor={userCharacterColor}
         userRef={userRef}
-        onMinimapCanvasReady={setMinimapCanvas}
+        onMinimapElementReady={setMinimapElement}
       />
     </>
   );

@@ -1,12 +1,12 @@
 import { forwardRef, Ref, useRef } from 'react';
 import { useTexture, Instances, Instance } from '@react-three/drei';
-import { GroupProps, useFrame } from '@react-three/fiber';
+import { ThreeElements, useFrame } from '@react-three/fiber';
 import { AdditiveBlending, Group, Object3DEventMap, Vector3 } from 'three';
 
-interface FlareProps extends GroupProps {
+type FlareProps = Omit<ThreeElements['group'], 'ref'> & {
   streak: Vector3 | [number, number, number];
   visible?: boolean;
-}
+};
 
 export const Flare = forwardRef(
   ({ streak, visible, ...props }: FlareProps, flareRef: Ref<Group<Object3DEventMap>> | undefined) => {

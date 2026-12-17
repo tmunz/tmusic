@@ -3,7 +3,7 @@ import { useImperativeHandle, forwardRef, useRef, useState } from 'react';
 import { useTexture } from '@react-three/drei';
 import { AdditiveBlending, DynamicDrawUsage, Group, InstancedMesh, Mesh, Object3DEventMap, Vector3 } from 'three';
 import { Flare } from './Flare';
-import { MeshProps, useFrame } from '@react-three/fiber';
+import { ThreeElements, useFrame } from '@react-three/fiber';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
 
@@ -12,7 +12,7 @@ export interface BeamSectionApi {
   setInactive: () => void;
 }
 
-export interface BeamSectionProps extends MeshProps {
+export type BeamSectionProps = Omit<ThreeElements['mesh'], 'ref'> & {
   startSize?: number;
   endSize?: number;
   startFade?: number;
@@ -23,7 +23,7 @@ export interface BeamSectionProps extends MeshProps {
   enableFlare?: boolean;
   data?: SampleProvider;
   dataRatio?: number;
-}
+};
 
 export const BeamSection = forwardRef<BeamSectionApi, BeamSectionProps>(
   (

@@ -7,14 +7,14 @@
         "runtime": "automatic"
       }
     ],
-    "@babel/preset-typescript"
-  ],
-  "plugins": [
     [
-      "@babel/plugin-transform-runtime",
+      "@babel/preset-typescript",
       {
-        "regenerator": true
+        "onlyRemoveTypeImports": false
       }
     ]
+  ],
+  "plugins": [
+    "@babel/plugin-transform-runtime"
   ]
 }

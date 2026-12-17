@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
+
+const DEFAULT_EVENTS = ['mousemove', 'keydown', 'click'];
+
 export function useActivityToggle(
   initialState: boolean = true,
   shouldHide: boolean = true,
   timeout: number = 3000,
-  events = ['mousemove', 'keydown', 'click']
+  events: string[] = DEFAULT_EVENTS
 ) {
   const [visible, setVisible] = useState(initialState);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -54,9 +57,10 @@ export function useActivityToggle(
 
     return () => {
       events.forEach(event => window.removeEventListener(event, handleActivity));
-      clearCurrentTimeout();
     };
-  }, [handleActivity, clearCurrentTimeout, events]);
+  }, [handleActivity, events]);
+
+  useEffect(() => clearCurrentTimeout, [clearCurrentTimeout]);
 
   return visible;
 }

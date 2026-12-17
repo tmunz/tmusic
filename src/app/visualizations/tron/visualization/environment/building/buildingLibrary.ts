@@ -114,6 +114,14 @@ export function placeBuildings(
   });
 }
 
+export function getTilesAround(tileX: number, tileZ: number, viewDistance: number) {
+  const tiles: { x: number; z: number }[] = [];
+  for (let x = tileX - viewDistance; x <= tileX + viewDistance; x++) {
+    for (let z = tileZ - viewDistance; z <= tileZ + viewDistance; z++) tiles.push({ x, z });
+  }
+  return tiles;
+}
+
 export function cloneBuildingModel(template: Group) {
   const clone = template.clone(true);
   clone.traverse(child => {
@@ -124,6 +132,18 @@ export function cloneBuildingModel(template: Group) {
     }
   });
   return clone;
+}
+
+// A clone only needs private materials while it animates. Afterwards it draws with the
+// template's, so finished buildings share one material (and one uniform upload) per kind.
+export function shareBuildingMaterials(clone: Group, template: Group) {
+  clone.children.forEach((child, index) => {
+    const source = template.children[index];
+    if (!(child instanceof Mesh) || !(source instanceof Mesh) || child.material === source.material) return;
+    const own = Array.isArray(child.material) ? child.material : [child.material];
+    child.material = source.material;
+    own.forEach(material => material.dispose());
+  });
 }
 
 export function disposeBuildingLibrary(library: BuildingTemplate[]) {

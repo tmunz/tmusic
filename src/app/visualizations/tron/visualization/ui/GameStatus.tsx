@@ -1,4 +1,5 @@
 import './GameStatus.css';
+import { useShallow } from 'zustand/react/shallow';
 import { useTronStore } from '../state/TronStore';
 
 interface GameStatusProps {
@@ -6,11 +7,21 @@ interface GameStatusProps {
 }
 
 export const GameStatus = ({ color = '#66eeff' }: GameStatusProps) => {
-  const players = useTronStore(state => state.game.players);
-  const characters = useTronStore(state => state.characters);
   const userId = useTronStore(state => state.userId);
-
-  const sortedPlayers = Object.values(players).sort((a, b) => b.points - a.points);
+  // Speeds change every frame; subscribe only to what a row displays so the list re-renders
+  // when a score, a color or a visible tenth of a second changes.
+  const rows = useTronStore(
+    useShallow(state =>
+      Object.values(state.game.players)
+        .sort((a, b) => b.points - a.points)
+        .map(
+          player =>
+            `${player.id}|${player.points}|${player.outsideTimeRemaining.toFixed(1)}|${
+              state.characters[player.id]?.color ?? ''
+            }`
+        )
+    )
+  );
 
   return (
     <div className="game-status" style={{ borderColor: color }}>
@@ -18,16 +29,16 @@ export const GameStatus = ({ color = '#66eeff' }: GameStatusProps) => {
         PLAYERS
       </div>
       <div className="game-status-list">
-        {sortedPlayers.map(player => {
-          const character = characters[player.id];
+        {rows.map(row => {
+          const [id, points, outsideTime, playerColor] = row.split('|');
           return (
-            <div key={player.id} style={{ borderColor: character?.color }}>
-              <div className="player-name" style={{ color: character?.color }}>
-                {player.id === userId ? 'USER' : player.id.toUpperCase()}
+            <div key={id} style={{ borderColor: playerColor || undefined }}>
+              <div className="player-name" style={{ color: playerColor || undefined }}>
+                {id === userId ? 'USER' : id.toUpperCase()}
               </div>
               <div className="player-points" style={{ color }}>
-                {player.points}
-                <span style={{ marginLeft: '8px', opacity: 0.7 }}>({player.outsideTimeRemaining.toFixed(1)}s)</span>
+                {points}
+                <span style={{ marginLeft: '8px', opacity: 0.7 }}>({outsideTime}s)</span>
               </div>
             </div>
           );

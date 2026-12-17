@@ -1,9 +1,10 @@
 import { useRef, forwardRef, useImperativeHandle, useEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { LightCycle, LightCycleHandle } from './LightCycle';
 import { Box3, Vector3, Group, Quaternion, Object3D } from 'three';
 import { VehicleParams } from './VehicleParams';
 import { WireframeTransitionObject, WireframeTransitionHandle } from '../WireframeTransitionObject';
+import { warmUpTransitions } from '../warmUpShaders';
 
 interface VehicleProps {
   id: string;
@@ -13,7 +14,7 @@ interface VehicleProps {
 
 export interface VehicleHandle {
   getParams: () => VehicleParams;
-  getPlayerRef: () => React.RefObject<Group> | undefined;
+  getPlayerRef: () => React.RefObject<Group | null> | undefined;
   getLightWallSpawnPoints: () => { lower: Vector3; upper: Vector3 } | null;
   getBoundingBox: () => Box3 | null;
   getObject: () => Object3D | null;
@@ -23,12 +24,19 @@ export const Vehicle = forwardRef<VehicleHandle, VehicleProps>(({ id, color, dis
   const vehicleRef = useRef<LightCycleHandle>(null);
   const wireframeRef = useRef<WireframeTransitionHandle>(null);
   const modelBoundingBox = useRef(new Box3());
+  const gl = useThree(state => state.gl);
+  const scene = useThree(state => state.scene);
 
   useEffect(() => {
     const vehicleModel = vehicleRef.current?.vehicleModel;
     if (!vehicleModel) return;
     modelBoundingBox.current.setFromObject(vehicleModel);
   }, [vehicleRef.current?.vehicleModel]);
+
+  useEffect(() => {
+    const model = vehicleRef.current?.lightCycleRef.current;
+    if (model) warmUpTransitions(gl, scene, model);
+  }, [gl, scene]);
 
   useEffect(() => {
     if (disintegrated) {

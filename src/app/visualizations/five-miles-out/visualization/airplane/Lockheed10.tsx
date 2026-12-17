@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Object3D } from 'three';
+import { Color, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { GLTF } from 'three-stdlib';
 
 export interface Lockheed10Props {
@@ -10,6 +10,10 @@ export interface Lockheed10Props {
   speed?: number;
   landingGear?: boolean;
 }
+
+// colour of the skin of the airplane, and what its (mid-grey) textures are multiplied with to get there
+const SKIN_COLOR = new Color(0.8, 0.77, 0.69);
+const SKIN_TINT = new Color(1.62, 1.56, 1.4);
 
 export const Lockheed10 = ({ scale = 1, rotation = [0, 0, 0], speed = 20, landingGear = false }: Lockheed10Props) => {
   const LANDING_GEAR_ROTATION_SPEED = 1.0;
@@ -25,6 +29,14 @@ export const Lockheed10 = ({ scale = 1, rotation = [0, 0, 0], speed = 20, landin
     const propellers: Object3D[] = [];
     const landingGear: Object3D[] = [];
     model.traverse(child => {
+      // The model is painted a flat mid-grey. On the cover, the airplane is polished metal that shines
+      // cream-white in the sun: lighten its skin (the parts that carry a texture, and the tailplane).
+      const material = (child as Mesh).material as MeshStandardMaterial | undefined;
+      if (material?.isMeshStandardMaterial && (material.map || material.name.startsWith('tail'))) {
+        material.color.copy(material.map ? SKIN_TINT : SKIN_COLOR);
+        material.roughness = 0.4;
+        material.metalness = 0.1;
+      }
       if (child.name.toLowerCase().includes('propeller')) {
         propellers.push(child);
       }

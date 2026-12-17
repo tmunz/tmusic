@@ -51,7 +51,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
     const [isDrawing, setIsDrawing] = useState(false);
     const [canvasWidth, setCanvasWidth] = useState(800);
     const [canvasHeight, setCanvasHeight] = useState(600);
-    const animationFrameRef = useRef<number>();
+    const animationFrameRef = useRef<number | undefined>(undefined);
 
     useImperativeHandle(ref, () => ({
       getContext: () => canvasRef.current?.getContext('2d') || null,

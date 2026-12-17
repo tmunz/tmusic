@@ -14,7 +14,7 @@ import { advanceCompanionWarningMovement, getCompanionWarningLevel, getCompanion
 interface CompanionProps {
   id: string;
   characterId: string;
-  targetRef: RefObject<Object3D>;
+  targetRef: RefObject<Object3D | null>;
   verticalOffset?: number;
   debugMode?: boolean;
   strategy?: CompanionStrategy;
@@ -27,7 +27,6 @@ export const Companion = forwardRef<Object3D, CompanionProps>(
     const movement = useMovement(id);
     const speedControl = useSpeedControl(id);
     const setSpeed = useTronStore(state => state.setSpeed);
-    const actualSpeed = useTronStore(state => state.characters[id]?.speed.actual ?? 0);
     const defaultStrategy: CompanionStrategy = {
       hook: useCompanionIdle,
       movementCharacteristics: IDLE_MOVEMENT_CHARACTERISTICS,
@@ -135,6 +134,8 @@ export const Companion = forwardRef<Object3D, CompanionProps>(
         activeStrategy.movementCharacteristics.deceleration
       );
 
+      // Read, not subscribed to: the speed changes every frame and must not re-render the companion.
+      const actualSpeed = useTronStore.getState().characters[id]?.speed.actual ?? 0;
       const movementControls = calculateMovementControls(companionRef.current, position, actualSpeed, true);
 
       setActivated(activated);

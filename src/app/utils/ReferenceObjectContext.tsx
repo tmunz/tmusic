@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, ReactNode } from 'react';
 import { Group } from 'three';
 
 interface ReferenceObjectContextType {
-  referenceObjectRef: React.RefObject<Group>;
+  referenceObjectRef: React.RefObject<Group | null>;
 }
 
 const ReferenceObjectContext = createContext<ReferenceObjectContextType | null>(null);

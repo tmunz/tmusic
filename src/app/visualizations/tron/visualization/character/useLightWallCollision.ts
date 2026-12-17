@@ -6,7 +6,7 @@ import { VehicleHandle } from '../object/vehicle/Vehicle';
 
 interface UseLightWallCollisionParams {
   id: string;
-  ref: React.RefObject<VehicleHandle>;
+  ref: React.RefObject<VehicleHandle | null>;
   onCollision: (wallPlayerId: string) => void;
 }
 

@@ -28,7 +28,7 @@ export const Beam = forwardRef<BeamApi, BeamProps>(
       direction: new Vector3(1, 0, 0),
     });
     const beamSectionsRef = useRef<(BeamSectionApi | null)[]>([]);
-    const hitObjectsRefs = useRef<(React.RefObject<Object3D> | null)[]>([]);
+    const hitObjectsRefs = useRef<(React.RefObject<Object3D | null> | null)[]>([]);
     const { width, height } = useThree(state => state.viewport);
     const far = Math.hypot(width / 2, height / 2);
     const { current: raycaster } = useRef<Raycaster>(new Raycaster());
@@ -128,7 +128,9 @@ export const Beam = forwardRef<BeamApi, BeamProps>(
     return (
       <>
         {React.Children.map(children, (child, index) =>
-          React.cloneElement(child as React.ReactElement, { ref: hitObjectsRefs.current[index] })
+          React.cloneElement(child as React.ReactElement<{ ref?: React.Ref<Object3D> }>, {
+            ref: hitObjectsRefs.current[index],
+          })
         )}
         {Array.from({ length: MAX_BOUNCES + 1 }).map((_, i) => {
           let beamSectionProps: BeamSectionProps = {};

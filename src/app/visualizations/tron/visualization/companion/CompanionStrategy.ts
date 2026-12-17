@@ -12,8 +12,8 @@ export interface CompanionStrategyResult {
 export type CompanionStrategyCalculator = (time: number, angleDiff: number) => CompanionStrategyResult;
 
 export type CompanionStrategyHook = (
-  companionRef: RefObject<Object3D>,
-  targetRef: RefObject<Object3D>,
+  companionRef: RefObject<Object3D | null>,
+  targetRef: RefObject<Object3D | null>,
   config?: any
 ) => CompanionStrategyCalculator;
 

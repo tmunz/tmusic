@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { SpotifyService, SpotifyState } from './SpotifyService';
 import { IconToggleButton } from '../../../ui/icon-button/IconToggleButton';
 import { FaSpotify } from 'react-icons/fa';
@@ -13,17 +13,20 @@ interface SpotifyAudioProps extends AudioProps {
 
 export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudioProps) => {
   const { appState } = useAppState();
-  const [spotifyService] = useState(() => {
-    const service = new SpotifyService(state => setSpotifyState(state));
+  const [spotifyService] = useState<SpotifyService>((): SpotifyService => {
+    const service: SpotifyService = new SpotifyService((state: SpotifyState) => setSpotifyState(state));
     console.log('📦 SpotifyAudio: Created SpotifyService instance');
     return service;
   });
   const [spotifyState, setSpotifyState] = useState<SpotifyState>(() => spotifyService.getState());
   const [showDialog, setShowDialog] = useState<boolean>(false);
-  const [activeStreams, setActiveStreams] = useState<{
+  const activeStreams = useRef<{
     systemStream?: MediaStream;
     audioContext?: AudioContext;
   }>({});
+  // the album of the visualization that is shown now: it may change while the user is still asked for permission
+  const spotifyUri = useRef(appState.visualization?.spotifyUri);
+  spotifyUri.current = appState.visualization?.spotifyUri;
 
   // Log dialog state changes
   useEffect(() => {
@@ -39,6 +42,8 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
         if (wasAuthenticating) {
           // User just completed authentication, show the dialog to start playback
           console.log('🎵 User authenticated, showing permission dialog');
+          // meanwhile, the player can already connect
+          spotifyService.prepare();
           setShowDialog(true);
         } else {
           console.log('ℹ️  No authentication detected, dialog will not show');
@@ -64,8 +69,9 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
   }, [isActive]);
 
   useEffect(() => {
-    if (spotifyState.currentTrack && appState.visualization?.spotifyUri) {
-      spotifyService.playAlbumAndGetCurrentTrack(appState.visualization.spotifyUri).catch(error => {
+    // also while an album is still starting: the one that is wanted now takes its place
+    if (spotifyService.isPlaybackWanted() && appState.visualization?.spotifyUri) {
+      spotifyService.playAlbumAndGetCurrentTrack(appState.visualization.spotifyUri).catch((error: unknown) => {
         onError('Failed to switch album: ' + (error as Error).message);
       });
     }
@@ -80,6 +86,8 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
         // User is authenticated (either just now or has existing token)
         // Always show the dialog to get screen share permission
         console.log('✅ User authenticated, showing permission dialog');
+        // meanwhile, the player can already connect
+        spotifyService.prepare();
         setShowDialog(true);
       }
     } catch (error) {
@@ -91,10 +99,14 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
   const handleDialogConfirm = async () => {
     console.log('✅ User confirmed permission dialog, starting screen capture...');
     setShowDialog(false);
+    // browsers only let the player start sound after a click like this one
+    spotifyService.activate();
     try {
-      await startScreenCapture();
+      if (!(await startScreenCapture())) {
+        return;
+      }
       console.log('✅ Screen capture successful, starting playback...');
-      await spotifyService.playAlbumAndGetCurrentTrack(appState.visualization?.spotifyUri);
+      await spotifyService.playAlbumAndGetCurrentTrack(spotifyUri.current);
     } catch (error) {
       console.error('❌ Error in handleDialogConfirm:', error);
       onError('Failed to start Spotify recording: ' + (error as Error).message);
@@ -110,11 +122,12 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
     onError('Screen sharing is required to capture Spotify audio. Please try again when ready.');
   };
 
-  const startScreenCapture = async () => {
+  // Resolves with whether the audio is captured now. Nothing is to be played otherwise.
+  const startScreenCapture = async (): Promise<boolean> => {
+    let systemStream: MediaStream | undefined;
     try {
       console.log('Attempting to capture system audio...');
 
-      let systemStream;
       try {
         systemStream = await (navigator.mediaDevices as any).getDisplayMedia({
           video: {
@@ -141,27 +154,35 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
         });
       }
 
-      const audioTracks = systemStream.getAudioTracks();
+      const sharedStream = systemStream as MediaStream;
+      const audioTracks = sharedStream.getAudioTracks();
       if (audioTracks.length === 0) {
         throw new Error('No audio track found. Please make sure to check "Share audio" when sharing your screen.');
       }
 
       const audioContext = new AudioContext();
-      const systemSource = audioContext.createMediaStreamSource(systemStream);
+      const systemSource = audioContext.createMediaStreamSource(sharedStream);
       const destination = audioContext.createMediaStreamDestination();
 
       systemSource.connect(destination);
 
       const capturedStream = destination.stream;
 
-      setActiveStreams({
-        systemStream,
+      activeStreams.current = {
+        systemStream: sharedStream,
         audioContext,
+      };
+      // the user can end the sharing in the browser at any time: then there is nothing left to play for
+      audioTracks[0].addEventListener('ended', () => {
+        if (activeStreams.current.systemStream === sharedStream) {
+          stop.current().catch(console.error);
+        }
       });
 
       onStreamCreated?.(capturedStream);
 
       console.log('✓ System audio captured successfully');
+      return true;
     } catch (e) {
       let errorMessage = 'System audio capture failed.';
       if (e instanceof Error) {
@@ -180,23 +201,28 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
 
       onError(errorMessage);
 
+      // what has been shared without audio is of no use: end the sharing
+      systemStream?.getTracks().forEach(track => track.stop());
       await spotifyService.stopPlayback();
+      return false;
     }
   };
 
   const handleSpotifyStop = async () => {
     try {
+      const { systemStream, audioContext } = activeStreams.current;
+      activeStreams.current = {};
+
       await spotifyService.stopPlayback();
 
-      if (activeStreams.systemStream) {
-        activeStreams.systemStream.getTracks().forEach(track => track.stop());
+      if (systemStream) {
+        systemStream.getTracks().forEach(track => track.stop());
       }
 
-      if (activeStreams.audioContext) {
-        await activeStreams.audioContext.close();
+      if (audioContext && audioContext.state !== 'closed') {
+        await audioContext.close();
       }
 
-      setActiveStreams({});
       onStreamCreated?.(null);
 
       console.log('Spotify stopped successfully');
@@ -204,6 +230,10 @@ export const SpotifyAudio = ({ isActive, onStreamCreated, onError }: SpotifyAudi
       onError('Failed to stop Spotify: ' + (error as Error).message);
     }
   };
+
+  // for what happens later (the sharing ends): always the handler of the latest rendering
+  const stop = useRef(handleSpotifyStop);
+  stop.current = handleSpotifyStop;
 
   const getButtonTitle = () => {
     if (spotifyState.currentTrack) {

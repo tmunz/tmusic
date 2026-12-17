@@ -34,7 +34,7 @@ export const useFourierVisualization = ({
   onStrokeIndexUpdate,
   onTotalDurationUpdate,
 }: UseFourierVisualizationProps) => {
-  const animationRef = useRef<number>();
+  const animationRef = useRef<number | undefined>(undefined);
   const timeRef = useRef(0);
   const currentPointRef = useRef<{ x: number; y: number } | null>(null);
   const callbacksRef = useRef({ onTimeUpdate, onStrokeIndexUpdate, onTotalDurationUpdate });

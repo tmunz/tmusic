@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Points, Texture } from 'three';
+import { Points, SRGBColorSpace, Texture } from 'three';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useTexture } from '@react-three/drei';
 import { random } from '../../../utils/Random';
@@ -12,10 +12,17 @@ export interface GlitterParticlesProps {
   textureScale?: number;
 }
 
+// The material is a custom one: react-three-fiber no longer knows that its texture holds colours, which are sRGB.
+const markAsColor = (loaded: Texture | Texture[] | Record<string, Texture>) => {
+  (loaded instanceof Texture ? [loaded] : Object.values(loaded)).forEach(texture => {
+    texture.colorSpace = SRGBColorSpace;
+  });
+};
+
 export const GlitterParticles = ({ sampleProvider, count = 50, textureScale = 0.01 }: GlitterParticlesProps) => {
   const pointsRef = useRef<Points | null>(null);
   const { current: glitterTexture } = useRef<Texture>(
-    useTexture(require('./assets/gold-glitter-texture-seamless.jpg')) as unknown as Texture
+    useTexture(require('./assets/gold-glitter-texture-seamless.jpg'), markAsColor) as unknown as Texture
   );
 
   const particles = useMemo(() => {
@@ -68,16 +75,12 @@ export const GlitterParticles = ({ sampleProvider, count = 50, textureScale = 0.
         <bufferAttribute
           key={'position-' + particles.positions.length}
           attach="attributes-position"
-          array={particles.positions}
-          count={particles.positions.length / 3}
-          itemSize={3}
+          args={[particles.positions, 3]}
         />
         <bufferAttribute
           key={'textureOffset-' + particles.textureOffsets.length}
           attach="attributes-textureOffset"
-          array={particles.textureOffsets}
-          count={particles.textureOffsets.length / 2}
-          itemSize={2}
+          args={[particles.textureOffsets, 2]}
         />
       </bufferGeometry>
       <glitterMaterial textureImage={glitterTexture} textureScale={textureScale} size={0.4} />

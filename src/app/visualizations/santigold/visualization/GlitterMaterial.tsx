@@ -1,5 +1,5 @@
 import { shaderMaterial } from '@react-three/drei';
-import { extend, Object3DNode } from '@react-three/fiber';
+import { extend, ThreeElement } from '@react-three/fiber';
 import { ShaderMaterial, Texture } from 'three';
 
 extend({
@@ -52,10 +52,8 @@ export interface GlitterMaterial {
   textureScale?: number;
 }
 
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      glitterMaterial: Object3DNode<ShaderMaterial, typeof ShaderMaterial> & Partial<GlitterMaterial>;
-    }
+declare module '@react-three/fiber' {
+  interface ThreeElements {
+    glitterMaterial: ThreeElement<typeof ShaderMaterial> & Partial<GlitterMaterial>;
   }
 }

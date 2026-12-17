@@ -120,7 +120,7 @@ export const Crossing = ({
         // value interpolated, for direct access use: texture2D(sampleData, crossingUv, vec2(1.0, 1.0), true).r
         float sampleValue = interpolation(sampleData, crossingUv, sampleDataSize).r;
 
-        bool isInCrossing = uv.y < 0.238 - offset.y;
+        bool isInCrossing = containUv.y >= 0.0 && containUv.y < 0.238 - offset.y;
         vec4 imageColor = vec4(texture2D(image, containUvOffset).rgb, texture2D(mask, containUvOffset).r);
 
         float sampleColorValue = (sampleValue * 0.5 - 0.25) * intensity * isActive;

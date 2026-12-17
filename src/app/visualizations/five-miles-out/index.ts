@@ -18,6 +18,16 @@ const fiveMilesOut: Visualization = {
   settings: {
     samples: new SpectrumAnalyzerConfig({ frequencyBands: 32, sampleSize: 100 }).settings(),
     visualization: {
+      clouds: {
+        id: 'clouds',
+        name: 'Clouds',
+        description: 'How the clouds are made: out of billboards, or as volumes after the cover painting',
+        type: SettingType.OPTION,
+        value: 'billboard',
+        params: {
+          options: ['billboard', 'volumetric'],
+        },
+      },
       intensity: {
         id: 'intensity',
         name: 'Intensity',

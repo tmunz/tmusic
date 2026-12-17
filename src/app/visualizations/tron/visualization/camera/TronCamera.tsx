@@ -9,8 +9,8 @@ import { Mode } from '../state/TronState';
 import { useUserInput } from '../userInput/useUserInput';
 
 interface TronCameraProps {
-  userRef: React.RefObject<Object3D>;
-  companionRef: React.RefObject<Object3D>;
+  userRef: React.RefObject<Object3D | null>;
+  companionRef: React.RefObject<Object3D | null>;
 }
 
 export const TronCamera = ({ userRef, companionRef }: TronCameraProps) => {
@@ -18,7 +18,7 @@ export const TronCamera = ({ userRef, companionRef }: TronCameraProps) => {
   const isDisintegrated = useTronStore(state => state.characters[state.userId]?.isDisintegrated);
   const mode = useTronStore(state => state.mode);
   const getControlsState = useUserInput();
-  const [cameraTarget, setCameraTarget] = useState<React.RefObject<Object3D>>(userRef);
+  const [cameraTarget, setCameraTarget] = useState<React.RefObject<Object3D | null>>(userRef);
   const cameraStiffnessRef = useRef(1);
 
   // switch camera targets during user disintegration and respawn

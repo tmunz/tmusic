@@ -136,7 +136,7 @@ export const ShaderImageThreePlane = ({
     const mainTexture = textures[DEFAULT_IMAGE];
     if (ref.current) {
       if (mainTexture?.loaded) {
-        const texture = mainTexture.data?.image;
+        const texture = mainTexture.data?.image as { width: number; height: number };
         const scale = getScale(texture, rootState.size, objectFit);
         ref.current.scale.set(texture.width * scale.x, texture.height * scale.y, 1);
       } else {
@@ -152,7 +152,7 @@ export const ShaderImageThreePlane = ({
       Object.entries(newUniforms).forEach(([key, uniform]) => {
         material.uniforms[key].value = uniform.value;
       });
-      materialRef.current.uniformsNeedUpdate = true;
+      material.uniformsNeedUpdate = true;
     }
   });
 

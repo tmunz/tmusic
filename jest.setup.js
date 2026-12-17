@@ -1,3 +1,8 @@
+// TextEncoder and TextDecoder are not available in jsdom, but react-router needs them
+const { TextEncoder, TextDecoder } = require('util');
+global.TextEncoder = global.TextEncoder || TextEncoder;
+global.TextDecoder = global.TextDecoder || TextDecoder;
+
 // Mock ResizeObserver which is not available in jsdom
 global.ResizeObserver = class ResizeObserver {
   constructor(callback) {

@@ -41,9 +41,10 @@ export const Airplane = ({
       targetRotation.current.y = -pointer.x * 0.2; // Yaw (turning)
     }
 
-    groupRef.current.rotation.z += (targetRotation.current.z - groupRef.current.rotation.z) * delta * 4;
-    groupRef.current.rotation.x += (targetRotation.current.x - groupRef.current.rotation.x) * delta * 4;
-    groupRef.current.rotation.y += (targetRotation.current.y - groupRef.current.rotation.y) * delta * 3;
+    const limit = Math.min(1, delta * 4);
+    groupRef.current.rotation.z += (targetRotation.current.z - groupRef.current.rotation.z) * limit;
+    groupRef.current.rotation.x += (targetRotation.current.x - groupRef.current.rotation.x) * limit;
+    groupRef.current.rotation.y += (targetRotation.current.y - groupRef.current.rotation.y) * limit;
 
     const forward = new Vector3(0, 0, -1);
     forward.applyQuaternion(groupRef.current.quaternion);

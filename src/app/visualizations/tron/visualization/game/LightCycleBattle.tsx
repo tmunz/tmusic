@@ -4,23 +4,22 @@ import { Object3D } from 'three';
 import { useTronStore } from '../state/TronStore';
 import { Mode } from '../state/TronState';
 import { ProgramCharacter } from './ProgramCharacter';
-import { TronCube } from '../object/TronCube';
 import { MinimapRenderer, Minimap } from '../ui/Minimap';
 import { SpeedBar } from '../ui/SpeedBar';
 import { GameStatus } from '../ui/GameStatus';
 import { SampleProvider } from '../../../../sampleProvider/SampleProvider';
 
 interface LightCycleBattleProps {
-  userRef: RefObject<Object3D>;
+  userRef: RefObject<Object3D | null>;
   sampleProvider: SampleProvider;
-  minimapCanvas: HTMLCanvasElement | null;
+  minimapElement: HTMLElement | null;
   debugMode?: boolean;
 }
 
 export const LightCycleBattle = ({
   userRef,
   sampleProvider,
-  minimapCanvas,
+  minimapElement,
   debugMode = false,
 }: LightCycleBattleProps) => {
   const mode = useTronStore(state => state.mode);
@@ -61,18 +60,18 @@ export const LightCycleBattle = ({
           />
         );
       })}
-      <MinimapRenderer targetRef={userRef} canvasElement={minimapCanvas} />
+      <MinimapRenderer targetRef={userRef} element={minimapElement} />
     </>
   );
 };
 
 interface LightCycleBattleUiProps {
   userCharacterColor: string;
-  userRef: RefObject<Object3D>;
-  onMinimapCanvasReady: (canvas: HTMLCanvasElement) => void;
+  userRef: RefObject<Object3D | null>;
+  onMinimapElementReady: (element: HTMLElement | null) => void;
 }
 
-export const LightCycleBattleUi = ({ userCharacterColor, userRef, onMinimapCanvasReady }: LightCycleBattleUiProps) => {
+export const LightCycleBattleUi = ({ userCharacterColor, userRef, onMinimapElementReady }: LightCycleBattleUiProps) => {
   const mode = useTronStore(state => state.mode);
 
   if (mode !== Mode.LIGHTCYCLE_BATTLE) {
@@ -82,7 +81,7 @@ export const LightCycleBattleUi = ({ userCharacterColor, userRef, onMinimapCanva
   return (
     <>
       <SpeedBar color={userCharacterColor} width={150} />
-      <Minimap color={userCharacterColor} targetRef={userRef} size={150} onCanvasReady={onMinimapCanvasReady} />
+      <Minimap color={userCharacterColor} targetRef={userRef} size={150} onElementReady={onMinimapElementReady} />
       <GameStatus color={userCharacterColor} />
     </>
   );

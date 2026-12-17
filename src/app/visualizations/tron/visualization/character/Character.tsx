@@ -11,6 +11,11 @@ import { useLightCycleBattleHandler } from '../game/useLightCycleBattleHandler';
 import { Mode } from '../state/TronState';
 import { ControlsState } from '../userInput/useUserInput';
 import { applySpeedControls } from '../movement/applySpeedControls';
+import { registerVehicle } from '../game/battleRoster';
+
+// A frame that took longer than this is simulated as if it had not: after a stall the cycles
+// carry on from where they were instead of jumping ahead, possibly through a wall.
+const MAX_FRAME_DELTA = 0.1;
 
 export interface CharacterProps {
   id: string; // don't change during lifecycle
@@ -18,8 +23,8 @@ export interface CharacterProps {
   color?: string;
   position?: [number, number, number];
   rotation?: [number, number, number];
-  getControlsState?: () => ControlsState;
-  vehicleRef?: React.RefObject<VehicleHandle>;
+  getControlsState?: (delta: number) => ControlsState;
+  vehicleRef?: React.RefObject<VehicleHandle | null>;
 }
 
 export const Character = forwardRef<Object3D, CharacterProps>(
@@ -50,6 +55,8 @@ export const Character = forwardRef<Object3D, CharacterProps>(
       const applyRespawn = () => {
         const vehicle = vehicleRef.current?.getObject();
         if (!vehicle) return;
+        // Clear the old wall first so it does not count as an obstacle when picking the spot.
+        lightWallRef.current?.reset();
         const { position, rotation } = getBattlegroundSpawnPosition();
         vehicle.position.set(position.x, position.y, position.z);
         vehicle.rotation.set(rotation.x, rotation.y, rotation.z);
@@ -60,7 +67,6 @@ export const Character = forwardRef<Object3D, CharacterProps>(
           playerRef.current.rotation.x = 0;
           playerRef.current.rotation.z = 0;
         }
-        lightWallRef.current?.reset();
         movement.reset();
         setTargetSpeedAction(id, 0, 0);
         resetPlayerOutsideTimer(id);
@@ -92,6 +98,8 @@ export const Character = forwardRef<Object3D, CharacterProps>(
 
     useImperativeHandle(ref, () => vehicleRef.current?.getObject() || ({} as Object3D), [vehicleRef]);
 
+    useEffect(() => registerVehicle(id, () => vehicleRef.current?.getObject() ?? null), [id, vehicleRef]);
+
     useEffect(() => {
       const vehicle = vehicleRef.current?.getObject();
       const movementCharacteritics = vehicleRef.current?.getParams();
@@ -106,7 +114,8 @@ export const Character = forwardRef<Object3D, CharacterProps>(
       }
     }, []);
 
-    useFrame((_state, delta) => {
+    useFrame((_state, frameDelta) => {
+      const delta = Math.min(frameDelta, MAX_FRAME_DELTA);
       const vehicle = vehicleRef.current?.getObject();
       const movementCharacteristics = vehicleRef.current?.getParams();
 
@@ -121,7 +130,7 @@ export const Character = forwardRef<Object3D, CharacterProps>(
           actualSpeed: characterState?.speed.actual ?? 0,
         },
         { setSpeed, updateSpeed },
-        getControlsState?.(),
+        getControlsState?.(delta),
         movementCharacteristics
       );
 

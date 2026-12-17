@@ -8,8 +8,8 @@ interface LightCycleProps {
 }
 
 export interface LightCycleHandle {
-  lightCycleRef: React.RefObject<Object3D>;
-  playerRef: React.RefObject<Group>;
+  lightCycleRef: React.RefObject<Object3D | null>;
+  playerRef: React.RefObject<Group | null>;
   vehicleModel: Object3D | null;
   params: VehicleParams;
 }

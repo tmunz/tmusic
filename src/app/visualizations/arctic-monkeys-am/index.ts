@@ -14,7 +14,7 @@ const arcticMonkeysAM: Visualization = {
   component: ArcticMonkeysAM,
   color: '#060606',
   settings: {
-    samples: new WaveformAnalyzerConfig({ sampleSize: 1, sampleRate: 30 }).settings(),
+    samples: new WaveformAnalyzerConfig({ sampleSize: 1, sampleRate: 30, waveformStabilize: true }).settings(),
     visualization: {
       strokeWidth: {
         id: 'strokeWidth',
