@@ -21,7 +21,7 @@ const musicForTheMasses: Visualization = {
         name: 'Intensity',
         description: 'Intensity of the audio data effect',
         type: SettingType.NUMBER,
-        value: 0.5,
+        value: 0.25,
         params: {
           min: 0,
           max: 1,

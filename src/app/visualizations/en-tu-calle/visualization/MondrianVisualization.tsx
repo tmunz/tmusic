@@ -1,91 +1,75 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { DataTexture, RGBAFormat, UnsignedByteType } from 'three';
 import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
-import { advance, click, createPainting, draw, rest } from './composition';
-import { getOnset, isSilent, PARTS } from './onsets';
-import { fragmentShader, MAX_BOXES } from './shaders/mondrian.gsgl';
+import { BROADWAY, COMPOSITION, createPainting, play } from './painting';
+import { fragmentShader } from './shaders/mondrian.gsgl';
 
-// white, blue, red, yellow and the lines
-const COLORS = ['#fffffa', '#225095', '#dd0100', '#fac901', '#000000'].map(hex =>
-  [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+export const PAINTINGS = ['composition', 'broadway-boogie-woogie'] as const;
+export type PaintingName = (typeof PAINTINGS)[number];
+
+// white, blue, red, yellow, grey and black
+const COLORS = new Float32Array(
+  ['#fffffa', '#225095', '#dd0100', '#fac901', '#cdcdc6', '#000000'].flatMap(hex =>
+    [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+  )
 );
-const MIN_SECONDS_BETWEEN_ONSETS = 0.25;
-// The music writes the painting like a score: in this time from the left to the right, then from the left again,
-// the lows at the bottom and the highs at the top.
-const SECONDS_ACROSS = 4;
-// how many moments of music are looked at in one go, when they came in faster than the pictures are drawn
-const MAX_NEW_FRAMES = 12;
+// A line is as wide as a cell. With a line width of 8 the canvas is that many cells high, whatever its size: the
+// streets of Broadway Boogie Woogie are twice as wide as the lines of a composition.
+const STYLES = {
+  composition: { style: COMPOSITION, rows: 90 },
+  'broadway-boogie-woogie': { style: BROADWAY, rows: 45 },
+};
+const MIN_ROWS = 15;
+const MAX_ROWS = 180;
 
 export interface MondrianVisualizationProps {
   width: number;
   height: number;
   sampleProvider: SampleProvider;
-  borderWidth?: number;
+  painting?: PaintingName;
+  lineWidth?: number;
 }
 
 export const MondrianVisualization = ({
   width,
   height,
   sampleProvider,
-  borderWidth = 1.0,
+  painting = PAINTINGS[0],
+  lineWidth = 8,
 }: MondrianVisualizationProps) => {
   const state = useMemo(
     () => ({
-      painting: createPainting(),
-      boxes: new Float32Array(MAX_BOXES * 4),
-      colors: new Float32Array(MAX_BOXES * 3),
-      frame: undefined as Float32Array | undefined,
-      silent: true,
-      time: 0,
-      onsetTime: 0,
-      startTime: 0,
+      painting: createPainting(Date.now(), STYLES[painting].style),
+      texture: new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType),
     }),
-    []
+    [painting]
   );
 
-  const getUniforms = useCallback(() => {
-    const time = performance.now() / 1000;
-    const frames = sampleProvider.samples;
-    if (frames[0] !== state.frame) {
-      const known = state.frame ? frames.indexOf(state.frame) : -1;
-      state.frame = frames[0];
-      state.silent = !sampleProvider.active || isSilent(frames);
-      const fresh = known < 0 ? MAX_NEW_FRAMES : Math.min(known, MAX_NEW_FRAMES);
-      for (let ago = fresh - 1; ago >= 0 && !state.silent; ago--) {
-        const onset = getOnset(frames, ago);
-        if (onset && time - state.onsetTime >= MIN_SECONDS_BETWEEN_ONSETS) {
-          state.onsetTime = time;
-          if (state.painting.resting) {
-            state.startTime = time;
-          }
-          click(state.painting, width, height, {
-            ...onset,
-            x: ((time - state.startTime) / SECONDS_ACROSS) % 1,
-            // a part of a single band tells no more than that: anywhere in its third
-            y: (PARTS - onset.part - (onset.pitch ?? Math.random())) / PARTS,
-          });
-        }
-      }
-    }
-    if (state.silent) {
-      rest(state.painting);
-    }
-    advance(state.painting.root, Math.min(0.1, time - state.time));
-    state.time = time;
+  useEffect(() => () => state.texture.dispose(), [state]);
 
-    const boxes = draw(state.painting.root, width, height, borderWidth).slice(0, MAX_BOXES);
-    boxes.forEach((box, i) => {
-      state.boxes.set([box.left, box.top, box.right, box.bottom], i * 4);
-      state.colors.set(COLORS[box.color], i * 3);
-    });
+  const getUniforms = useCallback(() => {
+    const wanted = Math.round((STYLES[painting].rows * 8) / Math.max(lineWidth, 1));
+    const rows = Math.min(Math.max(wanted, MIN_ROWS), MAX_ROWS);
+    const columns = Math.max(Math.round((width / Math.max(height, 1)) * rows), MIN_ROWS);
+    // the line goes once over the canvas in the time the samples last
+    const { samples, active, rps } = sampleProvider;
+    const across = rps > 0 ? 1 / rps : 1;
+    const { cells, head } = play(state.painting, samples, active, performance.now() / 1000, columns, rows, across);
+    if (state.texture.image.width !== columns || state.texture.image.height !== rows) {
+      state.texture.dispose();
+      state.texture = new DataTexture(cells, columns, rows, RGBAFormat, UnsignedByteType);
+    }
+    state.texture.image.data = cells;
+    state.texture.needsUpdate = true;
 
     return {
-      resolution: { value: { x: width, y: height } },
-      boxes: { value: state.boxes },
-      colors: { value: state.colors },
-      count: { value: boxes.length },
+      cells: { value: state.texture },
+      grid: { value: { x: columns, y: rows } },
+      head: { value: head },
+      colors: { value: COLORS },
     };
-  }, [state, sampleProvider, width, height, borderWidth]);
+  }, [state, sampleProvider, width, height, painting, lineWidth]);
 
   return (
     <ShaderImage
