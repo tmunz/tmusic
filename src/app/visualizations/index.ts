@@ -29,6 +29,7 @@ import musicForTheMasses from './music-for-the-masses';
 import custom from './custom';
 import dieMenschMaschine from './die-mensch-maschine';
 import computerwelt from './computerwelt';
+import somethingToDieFor from './something-to-die-for';
 
 export default [
   unknownPleasures,
@@ -46,6 +47,7 @@ export default [
   chvrchesEveryEyeOpen,
   crises,
   pushTheSkyAway,
+  // somethingToDieFor,
   crossingTheRubicon,
   vivaLaVida,
   enTuCalle,
@@ -64,7 +66,6 @@ export default [
   custom,
 ];
 
-// The Sounds - Something to Die For
 // Brockdorff Klang Labor
 // Mogwai - Every Country's Sun
 // Kite - VI
