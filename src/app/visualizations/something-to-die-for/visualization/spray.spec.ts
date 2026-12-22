@@ -1,71 +1,114 @@
 import { SIZE } from './pieces';
-import { getDrops } from './spray';
+import { advanceShot, createShot, SHOT_SECONDS } from './shot';
+import { createSpray, DROP_COUNT, getDrops, NOZZLE, SprayDrop } from './spray';
 
-const NOZZLE = [0.485 * SIZE, 0.21 * SIZE];
-
-// a moment of music with 128 frequency bands, the lower tones are the first two of them
-const frame = (lows: number, highs: number, levels: Record<number, number> = {}) =>
-  Float32Array.from({ length: 128 }, (_, band) => levels[band] ?? (band < 2 ? lows : highs));
-const steady = (count: number) => Array.from({ length: count }, () => frame(0.5, 0.3));
-// louder than usual, with three tones that stand out
-const loud = () => frame(0.7, 0.45, { 10: 0.9, 40: 0.8, 90: 0.7 });
 const seeded = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
   return seed / 4294967296;
 };
 const fromNozzle = ({ x, y }: { x: number; y: number }) => Math.hypot(x - NOZZLE[0], y - NOZZLE[1]);
 
+describe('createSpray', () => {
+  it('creates one bounded set of speckles, reusable throughout a playback session', () => {
+    const spray = createSpray(seeded(1));
+
+    expect(spray).toHaveLength(DROP_COUNT);
+    expect(createSpray(seeded(1))).toEqual(spray);
+    expect(createSpray(seeded(2))).not.toEqual(spray);
+    spray.forEach(({ turn, far, wide, delay }) => {
+      expect(Number.isFinite(turn)).toBe(true);
+      expect(far).toBeGreaterThanOrEqual(0);
+      expect(far).toBeLessThanOrEqual(1);
+      expect(wide).toBeGreaterThanOrEqual(1.4);
+      expect(wide).toBeLessThanOrEqual(7);
+      expect(delay).toBeGreaterThanOrEqual(0);
+      expect(delay).toBeLessThanOrEqual(0.15);
+    });
+  });
+});
+
 describe('getDrops', () => {
-  it('sprays nothing without music, and with music that goes on as it was', () => {
-    expect(getDrops([])).toEqual([]);
-    expect(getDrops([frame(0.9, 0.9)])).toEqual([]);
-    expect(getDrops(Array.from({ length: 128 }, () => frame(0, 0)))).toEqual([]);
-    expect(getDrops(steady(128))).toEqual([]);
+  it('shows no speckles before the shot starts or after it has fully reversed', () => {
+    const spray = createSpray(seeded(3));
+
+    expect(getDrops([], 1)).toEqual([]);
+    expect(getDrops(spray, 0)).toEqual([]);
+    expect(getDrops(spray, -1)).toEqual([]);
+    expect(getDrops(spray, 1)).toHaveLength(DROP_COUNT);
+    expect(getDrops(spray, 0)).toEqual([]);
   });
 
-  it('throws a drop for each tone that stands out in a moment that is louder than usual', () => {
-    const drops = getDrops([loud(), ...steady(127)], 1, seeded(1));
+  it('introduces delayed drops during a single shot and lets them travel away from the nozzle', () => {
+    const spray: SprayDrop[] = [
+      { turn: 0, far: 0.5, wide: 3, delay: 0 },
+      { turn: Math.PI / 2, far: 0.25, wide: 5, delay: 0.15 },
+    ];
+    const early = getDrops(spray, 0.05);
+    const middle = getDrops(spray, 0.4);
+    const settled = getDrops(spray, 1);
 
-    expect(drops).toHaveLength(3);
-    // they begin where the spray comes from
-    drops.forEach(drop => {
-      expect(fromNozzle(drop)).toBeCloseTo(0, 5);
-      expect(drop.wide).toBeGreaterThan(1);
-      expect(drop.wide).toBeLessThanOrEqual(7);
-      expect(drop.long).toBeGreaterThanOrEqual(drop.wide);
-    });
-  });
-
-  it('lets the drops fly as their moment gets older: fast at first, each its own way, and smaller at the end', () => {
-    const moment = loud();
-    const at = (age: number) => getDrops([...steady(age), moment, ...steady(127 - age)], 1, seeded(2));
-    const [thrown, early, late, last] = [at(0), at(16), at(100), at(127)];
-
-    expect(early).toHaveLength(thrown.length);
-    early.forEach((drop, i) => {
-      expect(drop.turn).toBe(thrown[i].turn);
+    expect(early).toHaveLength(1);
+    expect(middle).toHaveLength(2);
+    expect(settled).toHaveLength(2);
+    expect(early[0].x).toBeGreaterThan(NOZZLE[0]);
+    expect(early[0].y).toBe(NOZZLE[1]);
+    expect(early[0].wide).toBeGreaterThan(0);
+    expect(early[0].wide).toBeLessThan(settled[0].wide);
+    middle.forEach((drop, i) => {
       expect(fromNozzle(drop)).toBeGreaterThan(0);
+      expect(fromNozzle(drop)).toBeLessThan(fromNozzle(settled[i]));
+      expect(drop.long).toBeGreaterThan(drop.wide);
+      expect(settled[i].long).toBe(settled[i].wide);
+    });
+    expect(fromNozzle(middle[0])).toBeGreaterThan(fromNozzle(early[0]));
+  });
+
+  it('keeps every speckle settled on the canvas throughout continued playback', () => {
+    const spray = createSpray(seeded(4));
+    const settled = getDrops(spray, 1);
+
+    expect(getDrops(spray, 1)).toEqual(settled);
+    expect(getDrops(spray, 10)).toEqual(settled);
+    settled.forEach(drop => {
       expect(fromNozzle(drop)).toBeLessThanOrEqual(0.75 * SIZE);
-      // a third of the way in an eighth of the time
-      expect(fromNozzle(drop) / fromNozzle(late[i])).toBeGreaterThan(0.3);
-      expect(fromNozzle(late[i])).toBeGreaterThan(fromNozzle(drop));
-      expect(drop.wide).toBe(thrown[i].wide);
-      expect(late[i].wide).toBeLessThan(drop.wide);
-      expect(last[i].wide).toBe(0);
+      expect(drop.wide).toBeGreaterThan(0);
+      expect(drop.long).toBe(drop.wide);
     });
   });
 
-  it('sprays further with more intensity, and nothing more than once', () => {
-    const frames = [...steady(40), loud(), ...steady(87)];
-    const drops = getDrops(frames, 1, seeded(3));
+  it('retraces the exact same particle positions and sizes when playback stops', () => {
+    const spray = createSpray(seeded(5));
+    const original = spray.map(drop => ({ ...drop }));
+    const shot = createShot();
+    const forward = [getDrops(spray, shot.progress)];
 
-    expect(getDrops(frames, 1, seeded(4))).toEqual(drops);
-    getDrops(frames, 2).forEach((drop, i) => expect(fromNozzle(drop)).toBeCloseTo(2 * fromNozzle(drops[i]), 5));
+    for (let step = 0; step < 4; step++) {
+      advanceShot(shot, [[0.5]], true, SHOT_SECONDS / 4);
+      forward.push(getDrops(spray, shot.progress));
+    }
+    for (let step = 3; step >= 0; step--) {
+      advanceShot(shot, [], false, SHOT_SECONDS / 4);
+      expect(getDrops(spray, shot.progress)).toEqual(forward[step]);
+    }
+
+    expect(shot.progress).toBe(0);
+    expect(spray).toEqual(original);
   });
 
-  it('throws no more than sixteen drops a moment', () => {
-    const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [2 * i + 4, 0.9]));
+  it('uses intensity to change travel distance while preserving each drop and its size', () => {
+    const spray = createSpray(seeded(6));
+    const normal = getDrops(spray, 0.6);
+    const further = getDrops(spray, 0.6, 2);
+    const still = getDrops(spray, 0.6, 0);
 
-    expect(getDrops([frame(0.7, 0.45, many), ...steady(127)], 1, seeded(5))).toHaveLength(16);
+    expect(further).toHaveLength(normal.length);
+    further.forEach((drop, i) => {
+      expect(fromNozzle(drop)).toBeCloseTo(2 * fromNozzle(normal[i]), 8);
+      expect(drop.turn).toBe(normal[i].turn);
+      expect(drop.wide).toBe(normal[i].wide);
+      expect(drop.long).toBe(normal[i].long);
+      expect(still[i].x).toBe(NOZZLE[0]);
+      expect(still[i].y).toBe(NOZZLE[1]);
+    });
   });
 });

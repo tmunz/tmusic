@@ -1,0 +1,88 @@
+.licensed-sleeve {
+  --sleeve-duration: 760ms;
+  --sleeve-easing: cubic-bezier(0.25, 0.65, 0.25, 1);
+
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline-offset: 6px;
+  cursor: pointer;
+  perspective: var(--sleeve-perspective);
+  transform-style: preserve-3d;
+  transition:
+    width var(--sleeve-duration) var(--sleeve-easing),
+    height var(--sleeve-duration) var(--sleeve-easing);
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .licensed-sleeve-front,
+  .licensed-sleeve-leaf {
+    position: absolute;
+    top: 0;
+    width: var(--sleeve-panel-width);
+    height: 100%;
+  }
+
+  .licensed-sleeve-front,
+  .licensed-sleeve-face {
+    overflow: hidden;
+    background-image: var(--sleeve-artwork);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+  }
+
+  .licensed-sleeve-front {
+    right: 0;
+    transform: translateZ(0);
+    background-position: right center;
+    transition: width var(--sleeve-duration) var(--sleeve-easing);
+  }
+
+  .licensed-sleeve-leaf {
+    right: var(--sleeve-panel-width);
+    z-index: 1;
+    transform-origin: right center;
+    transform-style: preserve-3d;
+    transform: translateZ(-0.2px) rotateY(-180deg);
+    transition:
+      transform var(--sleeve-duration) var(--sleeve-easing),
+      width var(--sleeve-duration) var(--sleeve-easing),
+      right var(--sleeve-duration) var(--sleeve-easing);
+  }
+
+  .licensed-sleeve-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.1);
+  }
+
+  .licensed-sleeve-crash {
+    background-position: left center;
+  }
+
+  .licensed-sleeve-reverse {
+    background-position: right center;
+    transform: rotateY(180deg);
+  }
+
+  &[data-open='true'] .licensed-sleeve-leaf {
+    transform: translateZ(-0.2px) rotateY(0deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    .licensed-sleeve-front,
+    .licensed-sleeve-leaf {
+      transition: none;
+    }
+  }
+}

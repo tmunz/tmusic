@@ -26,10 +26,12 @@ import enTuCalle from './en-tu-calle';
 import arcticMonkeysAM from './arctic-monkeys-am';
 import oscilloscope from './oscilloscope';
 import musicForTheMasses from './music-for-the-masses';
-import custom from './custom';
 import dieMenschMaschine from './die-mensch-maschine';
 import computerwelt from './computerwelt';
 import somethingToDieFor from './something-to-die-for';
+import licensedToIll from './licensed-to-ill';
+import kidA from './kid-a';
+import custom from './custom';
 
 export default [
   unknownPleasures,
@@ -46,11 +48,13 @@ export default [
   karpatenhund,
   chvrchesEveryEyeOpen,
   crises,
+  licensedToIll,
   pushTheSkyAway,
-  // somethingToDieFor,
   crossingTheRubicon,
   vivaLaVida,
+  kidA,
   enTuCalle,
+  somethingToDieFor,
   novoPiano,
   abbeyRoad,
   neverGonnaGiveYouUp,
@@ -69,13 +73,11 @@ export default [
 // Brockdorff Klang Labor
 // Mogwai - Every Country's Sun
 // Kite - VI
-// Radiohead - Kid A
 // Keane - Under the Iron Sea
 // The Strokes - Is This It
 // Wes Montgomery - Road Song
 // Elo - Time
 // Little River Band - Time Exposure
-// Beastiboys - Licensed to Ill
 // Nirvana - Nevermind
 // The Who - Who's Next
 // Green Day - American Idiot

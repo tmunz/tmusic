@@ -5,8 +5,8 @@ import {
   Group,
   InstancedMesh,
   Matrix4,
+  Mesh,
   MeshBasicMaterial,
-  Path,
   Quaternion,
   Shape,
   ShapeGeometry,
@@ -14,13 +14,13 @@ import {
   Vector3,
 } from 'three';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
-import { getLevels, getMoving, REACH } from './motion';
-import { BLACK, COLORS, GROUND, PIECES, SIZE } from './pieces';
-import { getDrops } from './spray';
+import { advanceMotion, createMotion, getMoving } from './motion';
+import { BLACK, COLORS, GROUND, PIECES } from './pieces';
+import { advanceShot, createShot, getHole, HOLE } from './shot';
+import { createSpray, DROP_COUNT, getDrops } from './spray';
 
 // the fields take that share of the canvas at most: the rest is room for them to move
 const SIZE_RATIO = 0.8;
-const MOST_DROPS = 2000;
 const Z = new Vector3(0, 0, 1);
 
 const pointsOf = (corners: number[]) =>
@@ -38,7 +38,7 @@ const BOX = PIECES.reduce(
       ],
       box
     ),
-  [SIZE, SIZE, 0, 0]
+  [HOLE.x - HOLE.radius, HOLE.y - HOLE.radius, HOLE.x + HOLE.radius, HOLE.y + HOLE.radius]
 );
 
 interface SceneProps {
@@ -50,15 +50,17 @@ const CollageScene = ({ sampleProvider, intensity }: SceneProps) => {
   const { size } = useThree();
   const pieces = useRef<Group>(null);
   const drops = useRef<InstancedMesh>(null);
+  const hole = useRef<Mesh>(null);
   const scale = SIZE_RATIO * Math.min(size.width / (BOX[2] - BOX[0]), size.height / (BOX[3] - BOX[1]));
 
   const moving = useMemo(() => getMoving(PIECES), []);
+  const motion = useMemo(() => createMotion(moving), [moving]);
+  const spray = useMemo(() => createSpray(), []);
+  const shot = useMemo(() => createShot(), []);
   const geometries = useMemo(
     () =>
       PIECES.map(piece => {
-        const shape = new Shape(pointsOf(piece.outline));
-        shape.holes = (piece.holes ?? []).map(hole => new Path(pointsOf(hole)));
-        return new ShapeGeometry(shape);
+        return new ShapeGeometry(new Shape(pointsOf(piece.outline)));
       }),
     []
   );
@@ -79,18 +81,17 @@ const CollageScene = ({ sampleProvider, intensity }: SceneProps) => {
     [geometries, materials]
   );
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const frames = sampleProvider.samples;
-    const levels = getLevels(frames);
+    advanceShot(shot, frames, sampleProvider.active, delta);
+    advanceMotion(motion, moving, frames, sampleProvider.active, delta, intensity);
     pieces.current?.children.forEach((mesh, i) => {
-      const { region, direction } = moving[i];
-      const far = levels[region] * intensity * REACH * SIZE;
-      mesh.position.set(direction[0] * far, direction[1] * far, 0);
+      mesh.position.set(motion[i].x, motion[i].y, 0);
     });
 
     const sprayed = drops.current;
     if (sprayed) {
-      const flying = getDrops(frames, intensity).slice(0, MOST_DROPS);
+      const flying = getDrops(spray, shot.progress, intensity);
       flying.forEach(({ x, y, long, wide, turn }, i) => {
         matrix.turn.setFromAxisAngle(Z, turn);
         matrix.of.compose(matrix.at.set(x, y, 0), matrix.turn, matrix.size.set(long, wide, 1));
@@ -98,6 +99,13 @@ const CollageScene = ({ sampleProvider, intensity }: SceneProps) => {
       });
       sprayed.count = flying.length;
       sprayed.instanceMatrix.needsUpdate = true;
+    }
+
+    if (hole.current) {
+      const { x, y, scale } = getHole(shot.progress);
+      hole.current.visible = shot.progress > 0;
+      hole.current.position.set(x, y, 0);
+      hole.current.scale.setScalar(scale);
     }
   });
 
@@ -111,13 +119,17 @@ const CollageScene = ({ sampleProvider, intensity }: SceneProps) => {
       </group>
       <instancedMesh
         ref={drops}
-        args={[undefined, undefined, MOST_DROPS]}
+        args={[undefined, undefined, DROP_COUNT]}
+        count={0}
         material={materials[BLACK]}
         renderOrder={PIECES.length}
         frustumCulled={false}
       >
         <circleGeometry args={[0.5, 12]} />
       </instancedMesh>
+      <mesh ref={hole} material={materials[BLACK]} renderOrder={PIECES.length + 1} visible={false}>
+        <circleGeometry args={[HOLE.radius, 96]} />
+      </mesh>
     </group>
   );
 };

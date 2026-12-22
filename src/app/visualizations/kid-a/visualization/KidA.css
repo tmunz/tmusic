@@ -1,0 +1,92 @@
+.kid-a {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+
+  .shader-image {
+    flex-shrink: 0;
+  }
+
+  .kid-a-background,
+  .kid-a-sky,
+  .kid-a-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .kid-a-original-range {
+    filter: saturate(0.55) brightness(0.9);
+  }
+
+  .kid-a-fire {
+    transform-box: fill-box;
+    animation: kid-a-fire-flicker 1.1s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+
+  .kid-a-fire-0 {
+    transform-origin: 111px 181px;
+  }
+
+  .kid-a-fire-1 {
+    transform-origin: 214px 222px;
+    animation-duration: 0.85s;
+    animation-delay: -0.37s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kid-a-fire {
+      animation: none;
+    }
+  }
+
+  .mountain-field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .kid-a-interference {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .kid-a-diagonals {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+}
+
+@keyframes kid-a-fire-flicker {
+  0%,
+  100% {
+    transform: scale(1, 0.96) skewX(-1deg);
+    opacity: 0.92;
+  }
+
+  37% {
+    transform: scale(0.97, 1.05) skewX(1.4deg);
+    opacity: 1;
+  }
+
+  72% {
+    transform: scale(1.03, 1.01) skewX(-1.6deg);
+    opacity: 0.96;
+  }
+}

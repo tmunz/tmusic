@@ -1,0 +1,215 @@
+import { act, render } from '@testing-library/react';
+import { RootState } from '@react-three/fiber';
+import { DataTexture } from 'three';
+import { SampleProvider } from '../../../sampleProvider/SampleProvider';
+import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
+import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
+import { KidA } from './KidA';
+import kidA from '../index';
+import { COVER_HORIZON } from './perspective';
+
+jest.mock('../../../ui/shader-image/ShaderImage', () => ({ ShaderImage: jest.fn(() => null) }));
+jest.mock('../../../sampleProvider/useSampleProviderTexture', () => ({ useSampleProviderTexture: jest.fn() }));
+
+const shader = () => {
+  const calls = jest.mocked(ShaderImage).mock.calls;
+  return calls[calls.length - 1][0];
+};
+
+const frame = (elapsedTime: number) => {
+  const uniforms = shader().getUniforms;
+  if (!uniforms) throw new Error('Missing terrain uniforms');
+  return uniforms({ clock: { elapsedTime } } as RootState);
+};
+
+describe('Kid A landscape integration', () => {
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+  let samples: SampleProvider;
+  let updates: jest.Mock[];
+  let preference: MediaQueryList;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+    samples = new SampleProvider(128, 60, new Float32Array(96));
+    samples.stereo = true;
+    updates = [];
+    jest.mocked(useSampleProviderTexture).mockImplementation(provider => {
+      const update = jest.fn();
+      updates.push(update);
+      return [new DataTexture(new Float32Array(96 * 128), provider?.frameSize, provider?.sampleSize), update];
+    });
+    preference = {
+      matches: false,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    } as unknown as MediaQueryList;
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: jest.fn(() => preference) });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+    else Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  it('uses waveform samples and offers sample visibility, contrast and threshold controls', () => {
+    expect(kidA.settings?.samples?.audioAnalyser.value).toBe('waveform');
+    expect(Object.keys(kidA.settings?.visualization ?? {})).toEqual([
+      'lineIndicator',
+      'sampleContrast',
+      'sampleThreshold',
+    ]);
+  });
+
+  it.each([
+    [1200, 800],
+    [390, 844],
+    [1600, 600],
+  ])('fills a %i × %i view with artwork and generated mountains', (width, height) => {
+    const { container } = render(<KidA sampleProvider={samples} canvas={{ width, height }} />);
+    expect(shader().width).toBe(width);
+    expect(shader().height).toBe(height);
+    expect(shader().objectFit).toBe('fill');
+    const diagonals = container.querySelector('.kid-a-diagonals');
+    expect(diagonals?.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
+    const [left, , span, coverHeight] = (diagonals?.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    expect(span / coverHeight).toBeCloseTo(width / height);
+    expect(left + span / 2).toBeCloseTo(320);
+    // Equal horizontal/vertical artwork scale preserves the reference's black-cut angles.
+    expect(width / span).toBeCloseTo(height / coverHeight);
+    expect(frame(0).vanishingPoint.value.y).toBe(COVER_HORIZON);
+    expect(frame(0).vanishingPoint.value.x).toBeCloseTo(0.5 + (43 / 640) * (height / width));
+    const mountains = container.querySelector('canvas');
+    expect(mountains?.width).toBe(width);
+    expect(mountains?.height).toBe(height);
+    expect(container.querySelector('.kid-a-range')?.getAttribute('viewBox')).toBe(`0 0 ${width} ${height}`);
+    expect(container.querySelector('.kid-a-range')?.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
+    container.querySelectorAll('.kid-a-range-fragment').forEach(fragment => {
+      const transform = fragment.getAttribute('transform') ?? '';
+      const scale = transform.match(/scale\(([-\d.]+) ([-\d.]+)\)$/);
+      expect(scale).not.toBeNull();
+      expect(Math.abs(Number(scale?.[1]))).toBeCloseTo(height / 640);
+      expect(Number(scale?.[2])).toBeCloseTo(height / 640);
+      expect(transform).toMatch(/translate\([-.\d]+ 0\)/);
+    });
+  });
+
+  it('waits for a nonzero viewport before mounting a WebGL canvas', () => {
+    render(<KidA sampleProvider={samples} canvas={{ width: 0, height: 0 }} />);
+    expect(ShaderImage).not.toHaveBeenCalled();
+  });
+
+  it('keeps the original mountain range and its independently animated fires mounted without samples', () => {
+    const { container } = render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    const range = container.querySelector('.kid-a-background');
+    expect(range?.querySelector('.kid-a-original-range')).not.toBeNull();
+    expect(range?.querySelectorAll('.kid-a-fire')).toHaveLength(2);
+    expect(range?.querySelectorAll('feTurbulence animate')).toHaveLength(2);
+    const background = range?.outerHTML;
+    samples.push(new Float32Array(96).fill(0.8));
+    frame(0.1);
+    samples.push();
+    frame(0.2);
+    expect(range?.outerHTML).toBe(background);
+  });
+
+  it('keeps only the black graphic cuts in the foreground through playback and silence', () => {
+    const { container } = render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    const diagonals = container.querySelector('.kid-a-diagonals');
+    const original = diagonals?.outerHTML;
+    expect(diagonals?.tagName).toBe('svg');
+    expect(diagonals?.querySelector('[stroke]')).toBeNull();
+    expect([...container.querySelectorAll('.kid-a-diagonals g')].map(group => group.getAttribute('fill'))).toEqual([
+      '#080c0d',
+    ]);
+    expect(container.querySelector('.kid-a')?.lastElementChild).toBe(diagonals);
+    samples.push(new Float32Array(96).fill(0.8), new Float32Array(96).fill(0.4));
+    frame(0.1);
+    samples.push();
+    frame(0.2);
+    expect(diagonals?.outerHTML).toBe(original);
+  });
+
+  it('updates both channel histories during playback and gates stale samples to zero on stop', () => {
+    render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    samples.push(new Float32Array(96), new Float32Array(96).fill(0.8));
+    const playing = frame(0.1);
+    expect(playing.stereo.value).toBe(1);
+    expect(playing.sampleActive.value).toBe(1);
+    expect(updates[0]).toHaveBeenCalledTimes(1);
+    expect(updates[1]).toHaveBeenCalledTimes(1);
+
+    samples.push();
+    const stopping = frame(0.2);
+    expect(stopping.sampleActive.value).toBe(0);
+    expect(updates[0]).toHaveBeenCalledTimes(1);
+    expect(updates[1]).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the mono history without updating a second channel', () => {
+    samples.stereo = false;
+    render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    samples.push(new Float32Array(96).fill(0.6));
+    expect(frame(0.1).stereo.value).toBe(0);
+    expect(updates[0]).toHaveBeenCalledTimes(1);
+    expect(updates[1]).not.toHaveBeenCalled();
+  });
+
+  it('disables spatial movement for reduced-motion preferences', () => {
+    Object.defineProperty(preference, 'matches', { value: true });
+    render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    const uniforms = frame(0.1);
+    expect(uniforms.motionStrength.value).toBe(0);
+    expect(document.querySelectorAll('.kid-a-background feTurbulence animate')).toHaveLength(0);
+  });
+
+  it('exposes Line Indicator independently of line visibility and passes the input state to the shader', () => {
+    const props = { sampleProvider: samples, canvas: { width: 1200, height: 800 } };
+    const { rerender } = render(<KidA {...props} lineIndicator={0} />);
+    expect(frame(0.1).lineIndicator.value).toBe(0);
+    expect(frame(0.2).sampleActive.value).toBe(0);
+    samples.push(new Float32Array(96).fill(0.5));
+    rerender(<KidA {...props} lineIndicator={0.4} />);
+    expect(frame(0.3).lineIndicator.value).toBe(0.4);
+    expect(frame(0.4).sampleActive.value).toBe(1);
+    rerender(<KidA {...props} lineIndicator={2} />);
+    expect(frame(0.5).lineIndicator.value).toBe(1);
+    rerender(<KidA {...props} lineIndicator={-1} />);
+    expect(frame(0.6).lineIndicator.value).toBe(0);
+  });
+
+  it('updates motion preferences and removes its listener on unmount', () => {
+    const { unmount } = render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    const listener = jest.mocked(preference.addEventListener).mock.calls[0][1] as () => void;
+    Object.defineProperty(preference, 'matches', { value: true });
+    act(() => listener());
+    expect(frame(0.1).motionStrength.value).toBe(0);
+    unmount();
+    expect(preference.removeEventListener).toHaveBeenCalledWith('change', listener);
+  });
+
+  it('uses the artwork contrast by default and clamps the contrast control to its supported range', () => {
+    const props = { sampleProvider: samples, canvas: { width: 1200, height: 800 } };
+    const { rerender } = render(<KidA {...props} />);
+    expect(frame(0.1).sampleContrast.value).toBe(1);
+    rerender(<KidA {...props} sampleContrast={1.5} />);
+    expect(frame(0.2).sampleContrast.value).toBe(1.5);
+    rerender(<KidA {...props} sampleContrast={-1} />);
+    expect(frame(0.3).sampleContrast.value).toBe(0);
+    rerender(<KidA {...props} sampleContrast={20} />);
+    expect(frame(0.4).sampleContrast.value).toBe(2);
+  });
+
+  it('passes the raw sample threshold to the shader and clamps its range', () => {
+    const props = { sampleProvider: samples, canvas: { width: 1200, height: 800 } };
+    const { rerender } = render(<KidA {...props} />);
+    expect(frame(0.1).sampleThreshold.value).toBe(0.2);
+    rerender(<KidA {...props} sampleThreshold={0.45} />);
+    expect(frame(0.2).sampleThreshold.value).toBe(0.45);
+    rerender(<KidA {...props} sampleThreshold={-1} />);
+    expect(frame(0.3).sampleThreshold.value).toBe(0);
+    rerender(<KidA {...props} sampleThreshold={2} />);
+    expect(frame(0.4).sampleThreshold.value).toBe(1);
+  });
+});
