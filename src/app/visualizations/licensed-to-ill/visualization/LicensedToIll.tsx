@@ -1,7 +1,7 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { advanceFlight, createFlight } from './flight';
-import { drawJetExhaust, getArtworkSize } from './Jet';
+import { drawJetExhaust, ExhaustView, getArtworkSize, getExhaustEnd } from './Jet';
 import './LicensedToIll.css';
 
 const ARTWORK = { sleeve: require('./licensed-to-ill-sleeve.jpg') };
@@ -10,9 +10,10 @@ interface LicensedToIllProps {
   sampleProvider: SampleProvider;
   canvas: { width: number; height: number };
   intensity?: number;
+  contrast?: number;
 }
 
-export const LicensedToIll = ({ sampleProvider, canvas, intensity = 1 }: LicensedToIllProps) => {
+export const LicensedToIll = ({ sampleProvider, canvas, intensity = 1, contrast = 1 }: LicensedToIllProps) => {
   const frontExhaust = useRef<HTMLCanvasElement>(null);
   const foldedExhaust = useRef<HTMLCanvasElement>(null);
   const flight = useRef({ left: createFlight(), right: createFlight() });
@@ -22,6 +23,8 @@ export const LicensedToIll = ({ sampleProvider, canvas, intensity = 1 }: License
   const panelAspect = image?.naturalHeight ? image.naturalWidth / 2 / image.naturalHeight : 1;
   const { width, height } = getArtworkSize(canvas.width, canvas.height, panelAspect * (fullSleeve ? 2 : 1));
   const panelWidth = width / (fullSleeve ? 2 : 1);
+  // The front canvas runs on over the page right of the sleeve, until the plumes fade or the view ends.
+  const beyondWidth = Math.max(0, Math.min((canvas.width - width) / 2, getExhaustEnd(panelWidth) - panelWidth));
 
   useEffect(() => {
     const loaded = new Image();
@@ -35,13 +38,19 @@ export const LicensedToIll = ({ sampleProvider, canvas, intensity = 1 }: License
   useEffect(() => {
     if (panelWidth <= 0 || height <= 0) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const contexts = [frontExhaust.current, foldedExhaust.current].flatMap(element => {
+    const panel = { width: panelWidth, height };
+    const views: [HTMLCanvasElement | null, ExhaustView][] = [
+      [frontExhaust.current, { x: 0, width: panelWidth + beyondWidth, height }],
+      [foldedExhaust.current, { x: 0, width: panelWidth, height }],
+    ];
+    const end = panelWidth + beyondWidth;
+    const contexts = views.flatMap(([element, view]) => {
       const context = element?.getContext('2d');
       if (!element || !context) return [];
-      element.width = Math.round(panelWidth * ratio);
-      element.height = Math.round(height * ratio);
+      element.width = Math.round(view.width * ratio);
+      element.height = Math.round(view.height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      return [context];
+      return [{ context, view }];
     });
     let previous: number | undefined;
     let animation = 0;
@@ -61,14 +70,16 @@ export const LicensedToIll = ({ sampleProvider, canvas, intensity = 1 }: License
       const right = sampleProvider.stereo ? current.right : undefined;
       const idle = current.left.opacity === 0 && (!right || right.opacity === 0);
       if (!idle || !resting) {
-        contexts.forEach(context => drawJetExhaust(context, panelWidth, height, current.left, right));
+        contexts.forEach(({ context, view }) =>
+          drawJetExhaust(context, view, panel, end, contrast, current.left, right)
+        );
       }
       resting = idle;
       animation = requestAnimationFrame(render);
     };
     animation = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animation);
-  }, [sampleProvider, panelWidth, height, intensity]);
+  }, [sampleProvider, panelWidth, height, beyondWidth, intensity, contrast]);
 
   return (
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
@@ -104,12 +115,13 @@ export const LicensedToIll = ({ sampleProvider, canvas, intensity = 1 }: License
             height,
             '--sleeve-artwork': `url("${ARTWORK.sleeve}")`,
             '--sleeve-panel-width': `${panelWidth}px`,
+            '--sleeve-beyond-width': `${beyondWidth}px`,
             '--sleeve-perspective': `${Math.max(1400, panelWidth * 8)}px`,
           } as CSSProperties
         }
       >
         <span className="licensed-sleeve-front" aria-hidden="true">
-          <canvas ref={frontExhaust} />
+          <canvas ref={frontExhaust} className="licensed-sleeve-exhaust" />
         </span>
         <span className="licensed-sleeve-leaf" aria-hidden="true">
           <span className="licensed-sleeve-face licensed-sleeve-crash" />

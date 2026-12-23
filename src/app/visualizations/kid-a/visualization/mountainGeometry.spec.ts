@@ -178,3 +178,41 @@ it('retains a small nearby summit when an unrelated louder peak enters the view'
   profile[20] = 0.9;
   expect(mountainMesh(profile, base)).toContain(2);
 });
+
+it('keeps the brush strokes in the painting proportions instead of stretching them down the slopes', () => {
+  const context = testContext();
+  const transform = jest.spyOn(context, 'transform');
+  const source = document.createElement('canvas');
+  source.width = 2000;
+  source.height = 700;
+  const material = { image: source, ridge: new Array(2000).fill(300) };
+  const profile = new Array(257).fill(0.3),
+    base = profile.map(() => 1.04),
+    texture = profile.map((_, index) => 0.2 + index / 256);
+  paintMountainFaces(context, profile, base, texture, material, 1200, 0.5, 800);
+  expect(transform.mock.calls.length).toBe(256);
+  // The vertical scale from painting to screen (d) equals the horizontal scale along the skyline (a of
+  // the first face); only the fanned-out foot is wider.
+  const skyline = transform.mock.calls[0][0];
+  transform.mock.calls.forEach(([, , , d]) => expect(d / skyline).toBeCloseTo(1, 2));
+  transform.mockRestore();
+});
+
+it('paints the segment where the two mirrored halves of the ridge meet, without smearing one column', () => {
+  const context = testContext();
+  const transform = jest.spyOn(context, 'transform');
+  const source = document.createElement('canvas');
+  source.width = 2000;
+  source.height = 700;
+  const material = { image: source, ridge: new Array(2000).fill(300) };
+  const profile = new Array(257).fill(0.3),
+    base = profile.map(() => 1.04),
+    // Mirrored between two mesh columns (128 and 132), so one segment carries a quarter of the usual material.
+    texture = profile.map((_, index) => 1 - Math.abs(index - 130.5) / 256);
+  paintMountainFaces(context, profile, base, texture, material, 1200, 0.5, 800);
+  // Every face is painted: none is left as a plain strip because its two corners share one painted column.
+  expect(transform).toHaveBeenCalledTimes(256);
+  const scales = transform.mock.calls.map(([a, b]) => Math.hypot(a, b));
+  expect(Math.max(...scales)).toBeLessThan(Math.min(...scales) * 3);
+  transform.mockRestore();
+});

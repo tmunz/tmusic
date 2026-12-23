@@ -5,6 +5,8 @@ type Frames = ArrayLike<ArrayLike<number>>;
 interface Voice {
   frame?: ArrayLike<number>;
   position: number;
+  /** Smoothly running position that places the terrain; it trails the newest sample by about LAG frames. */
+  shown?: number;
   level?: number;
 }
 export interface Mountain {
@@ -29,6 +31,10 @@ export interface Mountains {
 }
 const FAR = 32;
 const NEAR = 1.8;
+/** Frames the shown terrain trails the newest sample, so a late or doubled sample does not jerk the painting. */
+const LAG = 1.5;
+/** Larger gaps (a new start, a hidden tab) are not replayed. */
+const MAX_LAG = 6;
 
 export const createMountains = (): Mountains => ({
   nextId: 0,
@@ -141,10 +147,22 @@ export const advanceMountains = (
   };
   hear(left, 0);
   if (right) hear(right, 1);
+  // Samples arrive on a timer that is not in step with the screen: some frames get none, some two. Moving
+  // the terrain by whole samples made the sharp brush strokes stutter. The shown position runs at the
+  // sample rate instead, slowly corrected towards a small lag, and never passes the newest sample.
+  const rate = Number.isFinite(sampleRate) ? Math.max(1, sampleRate) : 60;
+  state.voices.forEach(voice => {
+    const lag = voice.position - (voice.shown ?? voice.position);
+    voice.shown =
+      voice.shown === undefined || lag > MAX_LAG
+        ? voice.position
+        : Math.min(voice.position, voice.shown + delta * rate * Math.max(0, 1 + (lag - LAG) * 0.2));
+  });
   state.peaks = state.peaks.filter(point => {
     const channel = point.side === -1 || !right ? 0 : 1;
     const window = channel === 0 ? left.length : (right?.length ?? left.length);
-    const progress = (state.voices[channel].position - point.sample) / Math.max(1, window);
+    const voice = state.voices[channel];
+    const progress = ((voice.shown ?? voice.position) - point.sample) / Math.max(1, window);
     point.depth = FAR - (FAR - NEAR) * progress;
     return progress < 1;
   });

@@ -126,10 +126,15 @@ describe('Kid A landscape integration', () => {
     expect(diagonals?.tagName).toBe('svg');
     expect(diagonals?.querySelector('[stroke]')).toBeNull();
     expect([...container.querySelectorAll('.kid-a-diagonals g')].map(group => group.getAttribute('fill'))).toEqual([
-      '#979b98',
-      '#080c0d',
+      '#030403',
     ]);
-    expect(diagonals?.querySelector('path[fill="#747975"]')).not.toBeNull();
+    // The cover's grey bands, from its own pixels.
+    expect([...container.querySelectorAll('.kid-a-diagonals > path')].map(path => path.getAttribute('fill'))).toEqual([
+      '#64696c',
+      '#989da1',
+      '#5f6467',
+      '#515558',
+    ]);
     expect(container.querySelector('.kid-a')?.lastElementChild).toBe(diagonals);
     samples.push(new Float32Array(96).fill(0.8), new Float32Array(96).fill(0.4));
     frame(0.1);

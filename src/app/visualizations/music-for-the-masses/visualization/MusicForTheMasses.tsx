@@ -9,7 +9,7 @@ export interface MusicForTheMassesProps {
   intensity?: number;
 }
 
-const SIZE_RATIO = 0.6;
+const SIZE_RATIO = 0.8;
 // the part of the frequency bands, from the lowest on, that counts as the lows (the bands are equally wide)
 const LOWS = 0.03;
 

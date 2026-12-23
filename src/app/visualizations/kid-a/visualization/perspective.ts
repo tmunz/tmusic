@@ -1,6 +1,8 @@
 /** The main foreground cuts in the square cover converge slightly right of centre. */
 export const COVER_SIZE = 640;
 export const COVER_HORIZON = 460 / COVER_SIZE;
+/** The upper ends of the foreground cuts, where the cover's grey ground band stops. */
+export const COVER_GROUND_END = 555 / COVER_SIZE;
 
 export const coverVanishingPoint = (width: number, height: number) => ({
   x: 0.5 + ((363 - COVER_SIZE / 2) * height) / (COVER_SIZE * width),

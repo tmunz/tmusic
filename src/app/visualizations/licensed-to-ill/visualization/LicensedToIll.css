@@ -23,6 +23,11 @@
     pointer-events: none;
   }
 
+  .licensed-sleeve-exhaust {
+    right: auto;
+    width: calc(100% + var(--sleeve-beyond-width));
+  }
+
   .licensed-sleeve-front,
   .licensed-sleeve-leaf {
     position: absolute;
@@ -33,7 +38,6 @@
 
   .licensed-sleeve-front,
   .licensed-sleeve-face {
-    overflow: hidden;
     background-image: var(--sleeve-artwork);
     background-size: 200% 100%;
     background-repeat: no-repeat;
@@ -61,6 +65,7 @@
   .licensed-sleeve-face {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     backface-visibility: hidden;
     box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.1);
   }

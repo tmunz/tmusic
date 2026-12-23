@@ -37,7 +37,7 @@ export const MountainField = ({ sampleProvider, width, height, reducedMotion, ma
         sampleProvider.rps * sampleProvider.sampleSize,
         reducedMotion
       );
-      drawMountains(context, width, height, mountains.current, material);
+      drawMountains(context, width, height, mountains.current, material, ratio);
       animation = requestAnimationFrame(render);
     };
     animation = requestAnimationFrame(render);

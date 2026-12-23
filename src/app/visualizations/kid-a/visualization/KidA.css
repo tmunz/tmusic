@@ -21,6 +21,21 @@
     object-fit: cover;
   }
 
+  .kid-a-glow {
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: screen;
+    /* The painted range is scaled to the full height, so its lowest gaps stay at 36-44 % on any screen. */
+    background: linear-gradient(
+      to bottom,
+      transparent 24%,
+      rgba(90, 14, 4, 0.5) 32%,
+      rgba(150, 26, 6, 0.85) 39%,
+      rgba(120, 20, 6, 0.7) 44%,
+      transparent 50%
+    );
+  }
+
   .kid-a-original-range {
     filter: saturate(0.55) brightness(0.9);
   }

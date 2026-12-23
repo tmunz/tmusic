@@ -8,7 +8,7 @@ import { MountainField } from './MountainField';
 import { DiagonalLines } from './DiagonalLines';
 import { BackgroundRange } from './BackgroundRange';
 import { createPanoramaMaterial, MountainMaterial } from './mountainMaterial';
-import { coverVanishingPoint } from './perspective';
+import { COVER_GROUND_END, coverVanishingPoint } from './perspective';
 import { PANORAMA } from './panorama';
 
 interface KidALandscapeProps {
@@ -69,6 +69,7 @@ export const KidALandscape = ({
       sampleActive: { value: sampleProvider.active ? 1 : 0 },
       motionStrength: { value: reducedMotion ? 0 : 1 },
       vanishingPoint: { value: coverVanishingPoint(width, height) },
+      groundEnd: { value: COVER_GROUND_END },
     };
   };
 

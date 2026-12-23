@@ -28,33 +28,35 @@ export const createMountainProfile = (frame: ArrayLike<number>, before?: ArrayLi
   return ridge.map(height => height / highest);
 };
 
-const paintedMaterials = new WeakMap<MountainMaterial, Map<string, GeneratedMountain>>();
-const untextured = new Map<string, GeneratedMountain>();
+const painted = new WeakMap<MountainMaterial, GeneratedMountain & { key: string }>();
+const untextured: { last?: GeneratedMountain & { key: string } } = {};
 
-/** Paint connected, faceted snow slopes; the material coordinates remain attached to the samples. */
+/** Paint connected, faceted snow slopes at the target's pixel size; the material coordinates remain attached to the samples. */
 export const paintMountain = (
   profile: number[],
   material: MountainMaterial | null,
   texture?: number[],
   ground?: number[],
-  vanishingX = 0.5
+  vanishingX = 0.5,
+  width = 768,
+  height = width
 ): GeneratedMountain => {
   const key =
     vanishingX +
     '|' +
+    width +
+    'x' +
+    height +
+    '|' +
     [profile, texture ?? [], ground ?? []]
       .map(values => values.map(value => Math.round(value * 1000)).join(','))
       .join('|');
-  let cache = material ? paintedMaterials.get(material) : untextured;
-  if (!cache) {
-    cache = new Map();
-    if (material) paintedMaterials.set(material, cache);
-  }
-  const existing = cache.get(key);
-  if (existing) return existing;
-  const image = document.createElement('canvas');
-  image.width = 768;
-  image.height = 768;
+  const last = material ? painted.get(material) : untextured.last;
+  if (last?.key === key) return last;
+  // One canvas per material is repainted every frame instead of allocating a screen-sized one each time.
+  const image = last?.image ?? document.createElement('canvas');
+  if (image.width !== width) image.width = width;
+  if (image.height !== height) image.height = height;
   const context = image.getContext('2d');
   if (context) {
     const heights = ground ? profile : profile.map(value => value * 0.96);
@@ -66,7 +68,7 @@ export const paintMountain = (
     if (material) {
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
-      paintMountainFaces(context, heights, base, coordinates, material, image.width, vanishingX);
+      paintMountainFaces(context, heights, base, coordinates, material, image.width, vanishingX, image.height);
     }
     // The full ridge and its sloping foot share one mask, preserving a continuous painted body.
     context.globalCompositeOperation = 'destination-in';
@@ -85,8 +87,8 @@ export const paintMountain = (
     context.fill();
     context.globalCompositeOperation = 'source-over';
   }
-  const painted = { image };
-  cache.set(key, painted);
-  if (cache.size > 24) cache.delete(cache.keys().next().value as string);
-  return painted;
+  const result = { image, key };
+  if (material) painted.set(material, result);
+  else untextured.last = result;
+  return result;
 };

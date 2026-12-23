@@ -76,7 +76,9 @@ it('retains silence as low terrain rather than skipping points and leaving gaps'
   frames.pop();
   advanceMountains(state, frames, true, 1 / 60);
   expect(state.peaks.slice(-2).every(point => point.size === 0)).toBe(true);
-  expect(state.peaks).toHaveLength(2048);
+  // The full window of 128 frames, plus at most the frames the smoothly shown terrain trails behind.
+  expect(state.peaks.length).toBeGreaterThanOrEqual(2048);
+  expect(state.peaks.length).toBeLessThanOrEqual(2048 + 2 * 16);
   const silent = createMountains();
   advanceMountains(silent, history(0), true, 1 / 60);
   expect(createRidgeProfile(silent, 1200, 800)).toEqual(new Array(257).fill(0));
@@ -117,11 +119,13 @@ it('uses the sample window for traversal and keeps positions independent of rend
     const point = state.peaks[state.peaks.length - 2];
     feed(state, frames, 40, renders);
     const depth = point.depth;
-    feed(state, frames, 88, renders);
+    // Past the window plus the couple of frames the smoothly shown terrain trails behind.
+    feed(state, frames, 88 + 2, renders);
     expect(state.peaks).not.toContain(point);
     return depth;
   });
-  expect(new Set(depths).size).toBe(1);
+  // Less than one sample step (30.2 / 128): the render rate only changes how closely the terrain trails.
+  expect(Math.max(...depths) - Math.min(...depths)).toBeLessThan(30.2 / 128);
   const depthsByWindow = [72, 144].map(size => {
     const state = createMountains(),
       frames = history(0.4, size);

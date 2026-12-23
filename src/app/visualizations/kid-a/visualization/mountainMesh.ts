@@ -3,25 +3,27 @@ import { MountainMaterial } from './mountainMaterial';
 type Vertex = readonly [number, number];
 const atlases = new WeakMap<MountainMaterial, HTMLCanvasElement>();
 
-/** Prepare the original snow once; every face can then use one coherent painted patch. */
+/** Prepare the original snow once at (nearly) its full resolution; every face can then use one coherent painted patch. */
 const mountainAtlas = (material: MountainMaterial): HTMLCanvasElement => {
   const existing = atlases.get(material);
   if (existing) return existing;
   const atlas = document.createElement('canvas');
-  const size = Math.min(1536, material.image.width);
+  // Four tiles stay within 8192 px, the largest texture some GPUs accept for an accelerated canvas.
+  const size = Math.min(2048, material.image.width);
   atlas.width = size * 4;
   const top = Math.ceil(Math.max(...material.ridge)) + 8;
-  atlas.height = material.image.height - top;
+  const rows = material.image.height - top;
+  atlas.height = rows;
   const context = atlas.getContext('2d');
   if (context) {
     // Sample one intact area below every summit, preserving the original diagonal crags and brush grain.
-    context.drawImage(material.image, 0, top, material.image.width, atlas.height, 0, 0, size, atlas.height);
+    context.drawImage(material.image, 0, top, material.image.width, rows, 0, 0, size, rows);
     context.save();
     context.translate(size * 2, 0);
     context.scale(-1, 1);
-    context.drawImage(atlas, 0, 0, size, atlas.height, 0, 0, size, atlas.height);
+    context.drawImage(atlas, 0, 0, size, rows, 0, 0, size, rows);
     context.restore();
-    context.drawImage(atlas, 0, 0, size * 2, atlas.height, size * 2, 0, size * 2, atlas.height);
+    context.drawImage(atlas, 0, 0, size * 2, rows, size * 2, 0, size * 2, rows);
   }
   atlases.set(material, atlas);
   return atlas;
@@ -99,22 +101,23 @@ export const mountainSurface = (
   base: number[],
   mesh: number[],
   size: number,
-  vanishingX = 0.5
+  vanishingX = 0.5,
+  height = size
 ): Vertex[][] =>
   [0, 0.38, 1].map((depth, row) =>
     mesh.map((index, at) => {
       const left = mesh[Math.max(0, at - 1)],
         right = mesh[Math.min(mesh.length - 1, at + 1)];
       const x = (index / (profile.length - 1)) * size;
-      const top = (base[index] - profile[index]) * size;
-      const before = (base[left] - profile[left]) * size,
-        after = (base[right] - profile[right]) * size;
+      const top = (base[index] - profile[index]) * height;
+      const before = (base[left] - profile[left]) * height,
+        after = (base[right] - profile[right]) * height;
       const span = (Math.min(index - left, right - index) / (profile.length - 1)) * size;
       const bend = row === 1 ? Math.tanh((before + after - top * 2) / Math.max(1, span)) * span * 0.22 : 0;
       // The lower slopes spread past the viewport along rays from the same vanishing point as the skyline.
       // Moving samples therefore carry widening painted faces toward the viewer instead of vertical strips.
       const projectedX = vanishingX * size + (x - vanishingX * size) * (1 + depth * 0.6);
-      return [projectedX + bend, top + profile[index] * size * depth] as Vertex;
+      return [projectedX + bend, top + profile[index] * height * depth] as Vertex;
     })
   );
 
@@ -138,24 +141,54 @@ export const paintMountainFaces = (
   texture: number[],
   material: MountainMaterial,
   size: number,
-  vanishingX = 0.5
+  vanishingX = 0.5,
+  height = size
 ): void => {
   const atlas = mountainAtlas(material);
+  // One history window spans half the painting: mid-distance strokes then match the background range,
+  // nearer ones grow with the perspective.
+  const unit = atlas.width / 8;
   // Keep the material topology fixed as peaks pass. Reusing the simplified skyline here makes whole
   // painted patches jump whenever a summit changes which vertices survive simplification.
   const segments = Math.min(64, profile.length - 1);
   const mesh = Array.from({ length: segments + 1 }, (_, index) =>
     Math.round((index * (profile.length - 1)) / segments)
   );
-  const surface = mountainSurface(profile, base, mesh, size, vanishingX);
-  const depths = [0, 0.38, 1];
+  const surface = mountainSurface(profile, base, mesh, size, vanishingX, height);
+  // Screen pixels per painted pixel along the skyline. Using the same scale downwards keeps the brush
+  // strokes in the cover's proportions instead of stretching them into vertical smears.
+  // Where the two mirrored halves meet, a segment carries far less material than its neighbours; it takes
+  // its scale from them instead of stretching a few painted columns over the whole segment.
+  const raw = mesh.slice(1).map((index, at) => {
+    const width = Math.abs(surface[0][at + 1][0] - surface[0][at][0]);
+    const painted = Math.abs(texture[index] - texture[mesh[at]]) * unit;
+    return painted >= 0.5 ? width / painted : Infinity;
+  });
+  const across = raw.map((scale, at) => {
+    const near = [raw[at - 1], raw[at + 1]].filter(value => value !== undefined && Number.isFinite(value));
+    return Number.isFinite(scale) && !(near.length && scale > 2.5 * Math.min(...near)) ? scale : undefined;
+  });
+  const known = across.filter((scale): scale is number => scale !== undefined).sort((a, b) => a - b);
+  const typical = known.length ? known[known.length >> 1] : height / material.image.height;
+  const sourceRow = (column: number, row: number): number => {
+    const sides = [across[column - 1], across[column]].filter((scale): scale is number => scale !== undefined);
+    const scale = sides.length ? sides.reduce((sum, value) => sum + value, 0) / sides.length : typical;
+    const depth = surface[surface.length - 1][column][1] - surface[0][column][1];
+    // Only very tall, distant faces would run past the atlas; those are compressed to fit.
+    return (surface[row][column][1] - surface[0][column][1]) / Math.max(scale, depth / (atlas.height - 1), 0.0001);
+  };
   for (let index = 1; index < mesh.length; index++) {
     const left = mesh[index - 1],
       right = mesh[index];
     if (Math.max(profile[left], profile[right]) < 0.0001) continue;
-    const repeat = Math.floor(Math.min(texture[left], texture[right]) / 2) * 2;
-    const u0 = ((texture[left] - repeat) * atlas.width) / 4;
-    const u1 = ((texture[right] - repeat) * atlas.width) / 4;
+    // The atlas repeats every two painting widths, i.e. every four texture units.
+    const repeat = Math.floor(Math.min(texture[left], texture[right]) / 4) * 4;
+    const u0 = (texture[left] - repeat) * unit;
+    // The meeting point of the two halves would otherwise smear one painted column across the segment.
+    const u1 =
+      across[index - 1] === undefined
+        ? u0 + Math.abs(surface[0][index][0] - surface[0][index - 1][0]) / typical
+        : (texture[right] - repeat) * unit;
     const slope =
       (surface[0][index][1] - surface[0][index - 1][1]) / Math.max(1, surface[0][index][0] - surface[0][index - 1][0]);
     for (let row = 0; row < surface.length - 1; row++) {
@@ -163,45 +196,19 @@ export const paintMountainFaces = (
         top1 = surface[row][index];
       const foot0 = surface[row + 1][index - 1],
         foot1 = surface[row + 1][index];
-      const y0 = depths[row] * atlas.height,
-        y1 = depths[row + 1] * atlas.height;
+      const a0: Vertex = [u0, sourceRow(index - 1, row)],
+        a1: Vertex = [u1, sourceRow(index, row)],
+        b0: Vertex = [u0, sourceRow(index - 1, row + 1)],
+        b1: Vertex = [u1, sourceRow(index, row + 1)];
       const faces: { source: Vertex[]; target: Vertex[] }[] =
         row === 0
           ? [
-              {
-                source: [
-                  [u0, y0],
-                  [u1, y0],
-                  [u0, y1],
-                ],
-                target: [top0, top1, foot0],
-              },
-              {
-                source: [
-                  [u1, y0],
-                  [u1, y1],
-                  [u0, y1],
-                ],
-                target: [top1, foot1, foot0],
-              },
+              { source: [a0, a1, b0], target: [top0, top1, foot0] },
+              { source: [a1, b1, b0], target: [top1, foot1, foot0] },
             ]
           : [
-              {
-                source: [
-                  [u0, y0],
-                  [u1, y0],
-                  [u1, y1],
-                ],
-                target: [top0, top1, foot1],
-              },
-              {
-                source: [
-                  [u0, y0],
-                  [u1, y1],
-                  [u0, y1],
-                ],
-                target: [top0, foot1, foot0],
-              },
+              { source: [a0, a1, b1], target: [top0, top1, foot1] },
+              { source: [a0, b1, b0], target: [top0, foot1, foot0] },
             ];
       faces.forEach((face, at) => {
         triangle(context, atlas, face.source, face.target);

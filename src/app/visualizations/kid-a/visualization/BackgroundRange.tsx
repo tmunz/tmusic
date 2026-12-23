@@ -21,6 +21,8 @@ export const BackgroundRange = ({ width, height, reducedMotion }: BackgroundRang
   return (
     <div className="kid-a-background" aria-hidden="true">
       <img className="kid-a-sky" src={ARTWORK.sky} alt="" />
+      {/* The cover's red light at the foot of the distant range, where the gaps between the peaks reach lowest. */}
+      <div className="kid-a-glow" />
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="kid-a-range">
         <defs>
           {[0, 1].map(fire => (
