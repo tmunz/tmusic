@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { COVER_RIDGE_PATH } from './mountainMaterial';
+import { PANORAMA, PANORAMA_FIRES, panoramaFragments } from './panorama';
 
 const ARTWORK = {
   sky: require('./kid-a-sky.png'),
@@ -10,24 +10,19 @@ const ARTWORK = {
 interface BackgroundRangeProps {
   width: number;
   height: number;
-  materialUrl?: string;
   reducedMotion: boolean;
 }
 
-/** The cover fills the original vertical space; mirrored continuations extend only along the sides. */
-export const BackgroundRange = ({ width, height, materialUrl, reducedMotion }: BackgroundRangeProps) => {
+/** The extended painting retains its vertical scale; only views wider than 3:1 need mirrored continuations. */
+export const BackgroundRange = ({ width, height, reducedMotion }: BackgroundRangeProps) => {
   const id = useId();
-  const size = height;
-  const middle = Math.ceil(width / (size * 2));
-  const count = middle * 2 + 1;
+  const scale = height / PANORAMA.height;
+  const fireScale = PANORAMA.height / 640;
   return (
     <div className="kid-a-background" aria-hidden="true">
       <img className="kid-a-sky" src={ARTWORK.sky} alt="" />
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="kid-a-range">
         <defs>
-          <clipPath id={`${id}-ridge`}>
-            <path d={COVER_RIDGE_PATH} />
-          </clipPath>
           {[0, 1].map(fire => (
             <filter key={fire} id={`${id}-channel-${fire}`} colorInterpolationFilters="sRGB">
               <feColorMatrix
@@ -82,23 +77,32 @@ export const BackgroundRange = ({ width, height, materialUrl, reducedMotion }: B
             </mask>
           ))}
         </defs>
-        {Array.from({ length: count }, (_, index) => (
+        {panoramaFragments(width, height).map((fragment, index) => (
           <g
             key={index}
             className="kid-a-range-fragment"
-            transform={`translate(${(width - size) / 2 + (index - middle) * size + (Math.abs(index - middle) % 2 ? size : 0)} 0) scale(${((Math.abs(index - middle) % 2 ? -1 : 1) * size) / 640} ${size / 640})`}
+            transform={`translate(${fragment.x} 0) scale(${fragment.scaleX} ${fragment.scaleY})`}
           >
-            <g className="kid-a-original-range" clipPath={`url(#${id}-ridge)`}>
-              {materialUrl && <image href={materialUrl} width="640" height="640" />}
-            </g>
-            {index === middle &&
-              [0, 1].map(fire => (
-                <g key={fire} className={`kid-a-fire kid-a-fire-${fire}`} filter={`url(#${id}-flicker-${fire})`}>
-                  <image href={ARTWORK.full} width="640" height="640" mask={`url(#${id}-fire-${fire})`} />
-                </g>
-              ))}
+            <image
+              className="kid-a-original-range"
+              href={PANORAMA.image}
+              width={PANORAMA.width}
+              height={PANORAMA.height}
+            />
           </g>
         ))}
+        <g transform={`translate(${(width - height * 3) / 2} 0) scale(${scale})`}>
+          {PANORAMA_FIRES.map((anchor, fire) => (
+            <g
+              key={fire}
+              transform={`translate(${anchor.x - anchor.sourceX * fireScale} ${anchor.y - anchor.sourceY * fireScale}) scale(${fireScale})`}
+            >
+              <g className={`kid-a-fire kid-a-fire-${fire}`} filter={`url(#${id}-flicker-${fire})`}>
+                <image href={ARTWORK.full} width="640" height="640" mask={`url(#${id}-fire-${fire})`} />
+              </g>
+            </g>
+          ))}
+        </g>
       </svg>
     </div>
   );

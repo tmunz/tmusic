@@ -1,4 +1,4 @@
-import { removeMountainSkySpill } from './mountainMaterial';
+import { removeMountainSkySpill, panoramaRidge } from './mountainMaterial';
 
 const texture = (width = 3, height = 100): ImageData => ({
   width,
@@ -61,4 +61,11 @@ it('cleans muted red summit grain without cutting away the summit', () => {
   removeMountainSkySpill(image, ridge);
   expect(pixel(image, 0, 15)).toEqual([232, 233, 223, 255]);
   expect(ridge).toEqual([10]);
+});
+
+it('takes the panorama skyline from real alpha rather than stretching the square cover trace', () => {
+  const image = texture(3, 10);
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3 + x; y++) paint(image, x, y, [20, 40, 60, 0]);
+  paint(image, 2, 1, [0, 255, 255, 40]);
+  expect(panoramaRidge(image)).toEqual([3, 4, 5]);
 });

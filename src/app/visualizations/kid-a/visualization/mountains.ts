@@ -5,6 +5,7 @@ type Frames = ArrayLike<ArrayLike<number>>;
 interface Voice {
   frame?: ArrayLike<number>;
   position: number;
+  level?: number;
 }
 export interface Mountain {
   id: number;
@@ -12,6 +13,8 @@ export interface Mountain {
   sample: number;
   depth: number;
   size: number;
+  /** Waveform brightness controls the width of the ridge surrounding this sample. */
+  sharpness: number;
   /** Material coordinate captured with the sample, so painted detail travels with the terrain. */
   texture: number;
 }
@@ -46,6 +49,17 @@ export const mountainVolume = (frame: ArrayLike<number>): number => {
   return frame.length ? Math.sqrt(squares / frame.length) : 0;
 };
 
+/** Relative waveform motion distinguishes bass-heavy slopes from sharper, higher-frequency crags. */
+export const mountainSharpness = (frame: ArrayLike<number>): number => {
+  if (frame.length < 2) return 0;
+  let motion = 0;
+  const signed = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.max(-1, value)) : 0);
+  for (let index = 1; index < frame.length; index++)
+    motion += Math.abs(signed(frame[index]) - signed(frame[index - 1]));
+  const relative = motion / (frame.length - 1) / Math.max(0.0001, mountainVolume(frame) * 2.8);
+  return clampLevel(Math.sqrt(relative) * 2);
+};
+
 /** A short RMS envelope keeps the waveform's changing contour without drawing individual audio oscillations. */
 export const mountainEnvelope = (frame: ArrayLike<number>): number[] => {
   const count = Math.min(8, frame.length);
@@ -67,7 +81,7 @@ export const advanceMountains = (
   active: boolean,
   delta: number,
   right?: Frames,
-  _sampleRate = 60,
+  sampleRate = 60,
   reducedMotion = false
 ): void => {
   if (!Number.isFinite(delta) || delta <= 0) return;
@@ -79,6 +93,7 @@ export const advanceMountains = (
       state.peaks = [];
       state.voices.forEach(voice => {
         voice.frame = undefined;
+        voice.level = undefined;
       });
     }
     return;
@@ -99,7 +114,15 @@ export const advanceMountains = (
     voice.position += count;
     for (let ago = count - 1; ago >= 0; ago--) {
       const envelope = mountainEnvelope(frames[ago] ?? []);
+      const sharpness = mountainSharpness(frames[ago] ?? []);
+      const step = 1 / ((Number.isFinite(sampleRate) ? Math.max(1, sampleRate) : 60) * envelope.length);
       envelope.forEach((size, index) => {
+        // Capture a continuous envelope once per sample, so render timing cannot make the mountains flutter.
+        // Keep true silence exact, while rounding the attack and longer falling slope of audible peaks.
+        const previous = voice.level ?? size;
+        const response = 1 - Math.exp(-step / (size > previous ? 0.045 : 0.16));
+        voice.level =
+          Math.abs(size - previous) < 0.000001 || size === 0 ? size : previous + (size - previous) * response;
         const sample = voice.position - ago - 1 + (index + 1) / envelope.length;
         const add = (side: -1 | 1) =>
           state.peaks.push({
@@ -107,8 +130,9 @@ export const advanceMountains = (
             side,
             sample,
             depth: FAR,
-            size,
-            texture: sample / Math.max(1, frames.length) + (side === 1 ? 0.5 : 0),
+            size: voice.level ?? size,
+            sharpness,
+            texture: sample / Math.max(1, frames.length),
           });
         add(channel === 0 ? -1 : 1);
         if (!right) add(1);
@@ -128,12 +152,17 @@ export const advanceMountains = (
 
 export const projectMountain = (point: Mountain, width: number, height: number) => {
   const progress = clampLevel((FAR - point.depth) / (FAR - NEAR));
-  const outward = progress ** 0.9;
+  // A camera approaching the terrain: equal steps through history cover more screen space as depth decreases.
+  const magnification = 1 / (1 - 0.55 * progress);
+  const outward = (magnification - 1) / (1 / 0.45 - 1);
   const origin = coverVanishingPoint(width, height);
+  // The skyline is offset directly from the horizon by the sample, including at the newest history position.
+  // Perspective enlarges that offset; it must never pull a nonzero sample back down to the vanishing point.
+  const scale = height * clampLevel(point.size) * 0.65 * magnification;
   return {
     x: width * origin.x + point.side * (width / 2 + height * 0.85) * outward,
-    y: height * (origin.y + (1.04 - origin.y) * outward),
-    scale: height * (1 - Math.exp(-2.3 * point.size)) * outward ** 0.65,
+    y: height * origin.y - scale,
+    scale,
   };
 };
 
@@ -143,12 +172,18 @@ export const mountainLevels = (points: Mountain[]): number[] => {
   for (const side of [-1, 1]) {
     for (const direction of [1, -1]) {
       let held = 0,
+        sharpness = 0,
         previous: number | undefined;
       for (let at = 0; at < points.length; at++) {
         const index = direction === 1 ? at : points.length - 1 - at;
         const point = points[index];
         if (point.side !== side) continue;
-        held = Math.max(point.size, held - Math.abs(point.sample - (previous ?? point.sample)) * 0.06);
+        const slope = (0.025 + sharpness * 0.055) * (direction === 1 ? 0.9 : 1.15);
+        held = Math.max(0, held - Math.abs(point.sample - (previous ?? point.sample)) * slope);
+        if (point.size >= held) {
+          held = point.size;
+          sharpness = point.sharpness;
+        }
         levels[index] = Math.max(levels[index], held);
         previous = point.sample;
       }
@@ -167,7 +202,7 @@ export const createRidgeData = (state: Mountains, width: number, height: number)
       const projected = projectMountain({ ...point, size: levels[index] }, width, height);
       return {
         x: projected.x,
-        level: 1.04 - projected.y / height + projected.scale / height,
+        level: 1.04 - projected.y / height,
         texture: point.texture,
       };
     })

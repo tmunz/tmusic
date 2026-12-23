@@ -1,5 +1,5 @@
 import { createMountainProfile, paintMountain } from './mountainGeometry';
-import { mountainMesh } from './mountainMesh';
+import { mountainMesh, mountainSurface, paintMountainFaces } from './mountainMesh';
 
 const testContext = () => {
   const context = document.createElement('canvas').getContext('2d');
@@ -108,4 +108,73 @@ it('retains a strong summit while removing small ripples from its straight faces
     )
   ).toEqual([0, 3, 6]);
   expect(mountainMesh([0, 0, 0], [0.72, 0.8, 1.04])).toEqual([0, 1, 2]);
+});
+
+it('builds sloping shoulder faces while preserving the waveform skyline and a closed base', () => {
+  const profile = [0.2, 0.4, 0.8, 0.4, 0.2],
+    base = profile.map(() => 1),
+    mesh = [0, 2, 4];
+  const surface = mountainSurface(profile, base, mesh, 768);
+  expect(surface).toHaveLength(3);
+  expect(surface[0][1][0]).toBe(384);
+  expect(surface[1][1][0]).toBeGreaterThan(384);
+  expect(surface[2][1]).toEqual([384, 768]);
+  surface.forEach((row, depth) =>
+    row.forEach((point, index) => {
+      if (depth === 0) {
+        expect(point[0]).toBeGreaterThanOrEqual(0);
+        expect(point[0]).toBeLessThanOrEqual(768);
+      }
+      expect(point[1]).toBeGreaterThanOrEqual(0);
+      expect(point[1]).toBeLessThanOrEqual(768 + 1e-9);
+      if (index) expect(point[0]).toBeGreaterThan(row[index - 1][0]);
+    })
+  );
+  expect(surface[2][0][0]).toBeLessThan(0);
+  expect(surface[2][2][0]).toBeGreaterThan(768);
+});
+
+it('fans the painted slopes toward the viewer around the cover vanishing point', () => {
+  const profile = new Array(21).fill(0.5),
+    base = profile.map(() => 1);
+  const surface = mountainSurface(profile, base, [0, 11, 20], 1000, 0.55);
+  surface.forEach(row => expect(row[1][0]).toBeCloseTo(550));
+  expect(surface[2][0][0]).toBeLessThan(surface[1][0][0]);
+  expect(surface[1][0][0]).toBeLessThan(surface[0][0][0]);
+  expect(surface[2][2][0]).toBeGreaterThan(surface[1][2][0]);
+  expect(surface[1][2][0]).toBeGreaterThan(surface[0][2][0]);
+});
+
+it('keeps material subdivisions stable when the silhouette changes', () => {
+  const context = testContext();
+  const transform = jest.spyOn(context, 'transform');
+  const source = document.createElement('canvas');
+  source.width = source.height = 640;
+  const material = { image: source, ridge: new Array(640).fill(200) };
+  const profile = new Array(257).fill(0.4),
+    base = profile.map(() => 1.04),
+    texture = profile.map((_, index) => 0.2 + index / 256);
+  paintMountainFaces(context, profile, base, texture, material, 768);
+  const faces = transform.mock.calls.length;
+  transform.mockClear();
+  paintMountainFaces(
+    context,
+    profile.map((_, index) => 0.3 + Math.sin(index / 8) * 0.2),
+    base,
+    texture,
+    material,
+    768
+  );
+  expect(faces).toBe(256);
+  expect(transform).toHaveBeenCalledTimes(faces);
+  transform.mockRestore();
+});
+
+it('retains a small nearby summit when an unrelated louder peak enters the view', () => {
+  const profile = new Array(25).fill(0);
+  profile[2] = 0.025;
+  const base = profile.map(() => 1.04);
+  expect(mountainMesh(profile, base)).toContain(2);
+  profile[20] = 0.9;
+  expect(mountainMesh(profile, base)).toContain(2);
 });

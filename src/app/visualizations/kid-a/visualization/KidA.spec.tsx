@@ -7,6 +7,7 @@ import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
 import { KidA } from './KidA';
 import kidA from '../index';
 import { COVER_HORIZON } from './perspective';
+import { PANORAMA } from './panorama';
 
 jest.mock('../../../ui/shader-image/ShaderImage', () => ({ ShaderImage: jest.fn(() => null) }));
 jest.mock('../../../sampleProvider/useSampleProviderTexture', () => ({ useSampleProviderTexture: jest.fn() }));
@@ -66,6 +67,8 @@ describe('Kid A landscape integration', () => {
     [1200, 800],
     [390, 844],
     [1600, 600],
+    [1800, 600],
+    [2800, 600],
   ])('fills a %i × %i view with artwork and generated mountains', (width, height) => {
     const { container } = render(<KidA sampleProvider={samples} canvas={{ width, height }} />);
     expect(shader().width).toBe(width);
@@ -85,12 +88,14 @@ describe('Kid A landscape integration', () => {
     expect(mountains?.height).toBe(height);
     expect(container.querySelector('.kid-a-range')?.getAttribute('viewBox')).toBe(`0 0 ${width} ${height}`);
     expect(container.querySelector('.kid-a-range')?.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
-    container.querySelectorAll('.kid-a-range-fragment').forEach(fragment => {
+    const fragments = container.querySelectorAll('.kid-a-range-fragment');
+    expect(fragments.length).toBe(width <= height * 3 ? 1 : 3);
+    fragments.forEach(fragment => {
       const transform = fragment.getAttribute('transform') ?? '';
       const scale = transform.match(/scale\(([-\d.]+) ([-\d.]+)\)$/);
       expect(scale).not.toBeNull();
-      expect(Math.abs(Number(scale?.[1]))).toBeCloseTo(height / 640);
-      expect(Number(scale?.[2])).toBeCloseTo(height / 640);
+      expect(Math.abs(Number(scale?.[1]))).toBeCloseTo(height / PANORAMA.height);
+      expect(Number(scale?.[2])).toBeCloseTo(height / PANORAMA.height);
       expect(transform).toMatch(/translate\([-.\d]+ 0\)/);
     });
   });
@@ -100,7 +105,7 @@ describe('Kid A landscape integration', () => {
     expect(ShaderImage).not.toHaveBeenCalled();
   });
 
-  it('keeps the original mountain range and its independently animated fires mounted without samples', () => {
+  it('keeps the extended mountain range and its independently animated fires mounted without samples', () => {
     const { container } = render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
     const range = container.querySelector('.kid-a-background');
     expect(range?.querySelector('.kid-a-original-range')).not.toBeNull();
@@ -114,15 +119,17 @@ describe('Kid A landscape integration', () => {
     expect(range?.outerHTML).toBe(background);
   });
 
-  it('keeps only the black graphic cuts in the foreground through playback and silence', () => {
+  it('keeps the paired grey and black graphic cuts in the foreground through playback and silence', () => {
     const { container } = render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
     const diagonals = container.querySelector('.kid-a-diagonals');
     const original = diagonals?.outerHTML;
     expect(diagonals?.tagName).toBe('svg');
     expect(diagonals?.querySelector('[stroke]')).toBeNull();
     expect([...container.querySelectorAll('.kid-a-diagonals g')].map(group => group.getAttribute('fill'))).toEqual([
+      '#979b98',
       '#080c0d',
     ]);
+    expect(diagonals?.querySelector('path[fill="#747975"]')).not.toBeNull();
     expect(container.querySelector('.kid-a')?.lastElementChild).toBe(diagonals);
     samples.push(new Float32Array(96).fill(0.8), new Float32Array(96).fill(0.4));
     frame(0.1);

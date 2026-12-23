@@ -36,11 +36,15 @@ export const paintMountain = (
   profile: number[],
   material: MountainMaterial | null,
   texture?: number[],
-  ground?: number[]
+  ground?: number[],
+  vanishingX = 0.5
 ): GeneratedMountain => {
-  const key = [profile, texture ?? [], ground ?? []]
-    .map(values => values.map(value => Math.round(value * 1000)).join(','))
-    .join('|');
+  const key =
+    vanishingX +
+    '|' +
+    [profile, texture ?? [], ground ?? []]
+      .map(values => values.map(value => Math.round(value * 1000)).join(','))
+      .join('|');
   let cache = material ? paintedMaterials.get(material) : untextured;
   if (!cache) {
     cache = new Map();
@@ -62,7 +66,7 @@ export const paintMountain = (
     if (material) {
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
-      paintMountainFaces(context, heights, base, coordinates, material, image.width, mesh);
+      paintMountainFaces(context, heights, base, coordinates, material, image.width, vanishingX);
     }
     // The full ridge and its sloping foot share one mask, preserving a continuous painted body.
     context.globalCompositeOperation = 'destination-in';

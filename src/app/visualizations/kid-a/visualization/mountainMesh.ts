@@ -8,14 +8,14 @@ const mountainAtlas = (material: MountainMaterial): HTMLCanvasElement => {
   const existing = atlases.get(material);
   if (existing) return existing;
   const atlas = document.createElement('canvas');
-  const size = material.image.width;
+  const size = Math.min(1536, material.image.width);
   atlas.width = size * 4;
   const top = Math.ceil(Math.max(...material.ridge)) + 8;
   atlas.height = material.image.height - top;
   const context = atlas.getContext('2d');
   if (context) {
     // Sample one intact area below every summit, preserving the original diagonal crags and brush grain.
-    context.drawImage(material.image, 0, top, size, atlas.height, 0, 0, size, atlas.height);
+    context.drawImage(material.image, 0, top, material.image.width, atlas.height, 0, 0, size, atlas.height);
     context.save();
     context.translate(size * 2, 0);
     context.scale(-1, 1);
@@ -31,7 +31,8 @@ const mountainAtlas = (material: MountainMaterial): HTMLCanvasElement => {
 export const mountainMesh = (profile: number[], base: number[]): number[] => {
   if (profile.length < 3) return profile.map((_, index) => index);
   const kept = new Set([0, profile.length - 1]);
-  const tolerance = Math.max(...profile, 0.001) * 0.045;
+  // A fixed, small screen-space error avoids unrelated peaks changing the whole skyline's simplification.
+  const tolerance = 0.004;
   const simplify = (left: number, right: number) => {
     let error = tolerance,
       split = -1;
@@ -92,6 +93,44 @@ const triangle = (
   context.restore();
 };
 
+/** A shoulder row bends the painted strata into ridges instead of stretching them into vertical curtains. */
+export const mountainSurface = (
+  profile: number[],
+  base: number[],
+  mesh: number[],
+  size: number,
+  vanishingX = 0.5
+): Vertex[][] =>
+  [0, 0.38, 1].map((depth, row) =>
+    mesh.map((index, at) => {
+      const left = mesh[Math.max(0, at - 1)],
+        right = mesh[Math.min(mesh.length - 1, at + 1)];
+      const x = (index / (profile.length - 1)) * size;
+      const top = (base[index] - profile[index]) * size;
+      const before = (base[left] - profile[left]) * size,
+        after = (base[right] - profile[right]) * size;
+      const span = (Math.min(index - left, right - index) / (profile.length - 1)) * size;
+      const bend = row === 1 ? Math.tanh((before + after - top * 2) / Math.max(1, span)) * span * 0.22 : 0;
+      // The lower slopes spread past the viewport along rays from the same vanishing point as the skyline.
+      // Moving samples therefore carry widening painted faces toward the viewer instead of vertical strips.
+      const projectedX = vanishingX * size + (x - vanishingX * size) * (1 + depth * 0.6);
+      return [projectedX + bend, top + profile[index] * size * depth] as Vertex;
+    })
+  );
+
+const shadeFace = (context: CanvasRenderingContext2D, points: Vertex[], shade: number): void => {
+  const color = shade > 0 ? '22,43,65' : '253,251,235';
+  const ys = points.map(point => point[1]);
+  const wash = context.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys) + 1);
+  wash.addColorStop(0, `rgba(${color},${Math.abs(shade)})`);
+  wash.addColorStop(1, `rgba(${color},${Math.abs(shade) * 0.25})`);
+  context.fillStyle = wash;
+  context.beginPath();
+  points.forEach(([x, y], at) => (at ? context.lineTo(x, y) : context.moveTo(x, y)));
+  context.closePath();
+  context.fill();
+};
+
 export const paintMountainFaces = (
   context: CanvasRenderingContext2D,
   profile: number[],
@@ -99,53 +138,77 @@ export const paintMountainFaces = (
   texture: number[],
   material: MountainMaterial,
   size: number,
-  mesh: number[]
+  vanishingX = 0.5
 ): void => {
   const atlas = mountainAtlas(material);
+  // Keep the material topology fixed as peaks pass. Reusing the simplified skyline here makes whole
+  // painted patches jump whenever a summit changes which vertices survive simplification.
+  const segments = Math.min(64, profile.length - 1);
+  const mesh = Array.from({ length: segments + 1 }, (_, index) =>
+    Math.round((index * (profile.length - 1)) / segments)
+  );
+  const surface = mountainSurface(profile, base, mesh, size, vanishingX);
+  const depths = [0, 0.38, 1];
   for (let index = 1; index < mesh.length; index++) {
     const left = mesh[index - 1],
       right = mesh[index];
     if (Math.max(profile[left], profile[right]) < 0.0001) continue;
-    const x0 = (left / (profile.length - 1)) * size,
-      x1 = (right / (profile.length - 1)) * size;
-    const top0: Vertex = [x0, (base[left] - profile[left]) * size];
-    const top1: Vertex = [x1, (base[right] - profile[right]) * size];
-    const foot0: Vertex = [x0, base[left] * size],
-      foot1: Vertex = [x1, base[right] * size];
     const repeat = Math.floor(Math.min(texture[left], texture[right]) / 2) * 2;
-    const u0 = (texture[left] - repeat) * material.image.width;
-    const u1 = (texture[right] - repeat) * material.image.width;
-    triangle(
-      context,
-      atlas,
-      [
-        [u0, 0],
-        [u1, 0],
-        [u0, atlas.height],
-      ],
-      [top0, top1, foot0]
-    );
-    triangle(
-      context,
-      atlas,
-      [
-        [u1, 0],
-        [u1, atlas.height],
-        [u0, atlas.height],
-      ],
-      [top1, foot1, foot0]
-    );
-    // Restrained directional shading separates icy lit slopes from blue-grey rock faces.
-    const slope = (top1[1] - top0[1]) / Math.max(1, x1 - x0);
-    const shade = Math.min(0.16, Math.abs(slope) * 0.08);
-    const color = slope > 0 ? '22,43,65' : '253,251,235';
-    const wash = context.createLinearGradient(0, Math.min(top0[1], top1[1]), 0, Math.max(foot0[1], foot1[1]));
-    wash.addColorStop(0, `rgba(${color},${shade})`);
-    wash.addColorStop(1, `rgba(${color},${shade * 0.2})`);
-    context.fillStyle = wash;
-    context.beginPath();
-    [top0, top1, foot1, foot0].forEach(([x, y], at) => (at ? context.lineTo(x, y) : context.moveTo(x, y)));
-    context.closePath();
-    context.fill();
+    const u0 = ((texture[left] - repeat) * atlas.width) / 4;
+    const u1 = ((texture[right] - repeat) * atlas.width) / 4;
+    const slope =
+      (surface[0][index][1] - surface[0][index - 1][1]) / Math.max(1, surface[0][index][0] - surface[0][index - 1][0]);
+    for (let row = 0; row < surface.length - 1; row++) {
+      const top0 = surface[row][index - 1],
+        top1 = surface[row][index];
+      const foot0 = surface[row + 1][index - 1],
+        foot1 = surface[row + 1][index];
+      const y0 = depths[row] * atlas.height,
+        y1 = depths[row + 1] * atlas.height;
+      const faces: { source: Vertex[]; target: Vertex[] }[] =
+        row === 0
+          ? [
+              {
+                source: [
+                  [u0, y0],
+                  [u1, y0],
+                  [u0, y1],
+                ],
+                target: [top0, top1, foot0],
+              },
+              {
+                source: [
+                  [u1, y0],
+                  [u1, y1],
+                  [u0, y1],
+                ],
+                target: [top1, foot1, foot0],
+              },
+            ]
+          : [
+              {
+                source: [
+                  [u0, y0],
+                  [u1, y0],
+                  [u1, y1],
+                ],
+                target: [top0, top1, foot1],
+              },
+              {
+                source: [
+                  [u0, y0],
+                  [u1, y1],
+                  [u0, y1],
+                ],
+                target: [top0, foot1, foot0],
+              },
+            ];
+      faces.forEach((face, at) => {
+        triangle(context, atlas, face.source, face.target);
+        const shade =
+          Math.max(-0.09, Math.min(0.15, slope * 0.045 + (at === 0 ? -0.025 : 0.04))) * (row === 0 ? 1 : 0.65);
+        shadeFace(context, face.target, shade);
+      });
+    }
   }
 };

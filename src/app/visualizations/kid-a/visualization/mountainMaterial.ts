@@ -58,6 +58,28 @@ export interface MountainMaterial {
   ridge: number[];
 }
 
+/** Read the generated cutout's own skyline instead of reusing the square cover's hand trace. */
+export const panoramaRidge = ({ data, width, height }: ImageData): number[] =>
+  Array.from({ length: width }, (_, x) => {
+    for (let y = 0; y < height; y++) {
+      if (data[(y * width + x) * 4 + 3] > 220) return y;
+    }
+    return height - 1;
+  });
+
+export const createPanoramaMaterial = (source: HTMLImageElement): MountainMaterial => {
+  const image = document.createElement('canvas');
+  image.width = source.naturalWidth;
+  image.height = source.naturalHeight;
+  const context = image.getContext('2d');
+  let ridge = new Array(image.width).fill(0);
+  if (context) {
+    context.drawImage(source, 0, 0);
+    ridge = panoramaRidge(context.getImageData(0, 0, image.width, image.height));
+  }
+  return { image, ridge };
+};
+
 /** Exclude the red sky near the traced skyline and repair its remaining colour fringe with snow from below. */
 export const removeMountainSkySpill = ({ data, width, height }: ImageData, ridge: number[]): void => {
   const isSky = (at: number) => {

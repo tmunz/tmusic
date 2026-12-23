@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Channel, SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
 import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
@@ -7,8 +7,9 @@ import { landscapeShader } from './landscapeShader';
 import { MountainField } from './MountainField';
 import { DiagonalLines } from './DiagonalLines';
 import { BackgroundRange } from './BackgroundRange';
-import { createMountainMaterial, MountainMaterial } from './mountainMaterial';
+import { createPanoramaMaterial, MountainMaterial } from './mountainMaterial';
 import { coverVanishingPoint } from './perspective';
+import { PANORAMA } from './panorama';
 
 interface KidALandscapeProps {
   sampleProvider: SampleProvider;
@@ -19,7 +20,6 @@ interface KidALandscapeProps {
   sampleThreshold: number;
 }
 
-const MOUNTAIN_ARTWORK = { image: require('./kid-a-rest.png') };
 const rightSamples = (provider?: SampleProvider): Float32Array => provider?.flat(Channel.RIGHT) ?? new Float32Array();
 
 export const KidALandscape = ({
@@ -34,12 +34,11 @@ export const KidALandscape = ({
   const [rightTexture, updateRightTexture] = useSampleProviderTexture(sampleProvider, rightSamples);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [material, setMaterial] = useState<MountainMaterial | null>(null);
-  const materialUrl = useMemo(() => material?.image.toDataURL(), [material]);
 
   useEffect(() => {
     const image = new Image();
-    image.onload = () => setMaterial(createMountainMaterial(image));
-    image.src = MOUNTAIN_ARTWORK.image;
+    image.onload = () => setMaterial(createPanoramaMaterial(image));
+    image.src = PANORAMA.image;
     return () => {
       image.onload = null;
     };
@@ -75,7 +74,7 @@ export const KidALandscape = ({
 
   return (
     <>
-      <BackgroundRange width={width} height={height} materialUrl={materialUrl} reducedMotion={reducedMotion} />
+      <BackgroundRange width={width} height={height} reducedMotion={reducedMotion} />
       <MountainField
         sampleProvider={sampleProvider}
         width={width}

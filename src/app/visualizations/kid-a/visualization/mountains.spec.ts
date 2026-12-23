@@ -4,6 +4,7 @@ import {
   createRidgeProfile,
   createRidgeData,
   mountainVolume,
+  mountainSharpness,
   mountainEnvelope,
   mountainLevels,
   Mountains,
@@ -165,9 +166,11 @@ it('carries the same painted detail outward with each ridge point and freezes it
   const point = state.peaks[state.peaks.length - 2];
   const material = point.texture;
   const original = createRidgeData(state, 1200, 800);
-  // The stereo join needs its own painted span rather than stretching one source column across the centre.
-  const centre = Math.round(coverVanishingPoint(1200, 800).x * 256);
-  expect(Math.abs(original.texture[centre + 1] - original.texture[centre - 1])).toBeGreaterThan(0.04);
+  // Both voices start on the same painted point, avoiding a texture seam at the vanishing point.
+  // Align the horizon to a profile column to compare equal distances on either side under perspective.
+  const aligned = createRidgeData(state, 1720, 800);
+  expect(aligned.texture[136]).toBe(1);
+  expect(aligned.texture[135]).toBeCloseTo(aligned.texture[137], 10);
   feed(state, frames, 24);
   const moved = createRidgeData(state, 1200, 800);
   const x = projectMountain(point, 1200, 800).x;
@@ -206,7 +209,7 @@ it('uses both waveform polarities and keeps a changing contour inside each frame
   expect(mountainEnvelope([])).toEqual([]);
 });
 
-it('spawns both channels at the cover vanishing point and grows outward with sample history', () => {
+it('offsets the incoming upper border by each channel volume and grows outward with sample history', () => {
   const state = createMountains(),
     frames = history(0.25),
     right = history(0.3);
@@ -215,19 +218,85 @@ it('spawns both channels at the cover vanishing point and grows outward with sam
   const fresh = state.peaks.filter(point => point.depth === 32);
   expect(fresh).toHaveLength(2);
   fresh.forEach(point => {
-    expect(projectMountain(point, 1200, 800)).toEqual({ x: origin.x * 1200, y: origin.y * 800, scale: 0 });
+    const projected = projectMountain(point, 1200, 800);
+    expect(projected.x).toBe(origin.x * 1200);
+    expect(projected.y).toBeCloseTo(origin.y * 800 - point.size * 800 * 0.65);
+    expect(projectMountain({ ...point, size: 0 }, 1200, 800)).toEqual({
+      x: origin.x * 1200,
+      y: origin.y * 800,
+      scale: 0,
+    });
   });
+  const incoming = fresh.map(point => projectMountain(point, 1200, 800));
+  expect(incoming[1].scale).toBeGreaterThan(incoming[0].scale);
+  const ridge = createRidgeData(state, 1200, 800);
+  const centre = Math.round(origin.x * 256);
+  expect(ridge.base[centre] - ridge.profile[centre]).toBeLessThan(origin.y);
   frames.unshift(frame(0.25));
   frames.pop();
   right.unshift(frame(0.3));
   right.pop();
   advanceMountains(state, frames, true, 1 / 60, right);
-  fresh.forEach(point => {
+  fresh.forEach((point, index) => {
     const projected = projectMountain(point, 1200, 800);
     expect((projected.x - origin.x * 1200) * point.side).toBeGreaterThan(0);
-    expect(projected.y).toBeGreaterThan(origin.y * 800);
-    expect(projected.scale).toBeGreaterThan(0);
+    expect(projected.y).toBeLessThan(incoming[index].y);
+    expect(projected.scale).toBeGreaterThan(incoming[index].scale);
   });
+});
+
+it('keeps quiet samples above the horizon throughout their history and zero samples on it', () => {
+  const state = createMountains();
+  advanceMountains(state, history(0.01), true, 1 / 60);
+  for (const [width, height] of [
+    [1200, 800],
+    [390, 844],
+  ]) {
+    const origin = coverVanishingPoint(width, height);
+    state.peaks.forEach(point => {
+      expect(projectMountain(point, width, height).y).toBeLessThan(origin.y * height);
+      expect(projectMountain({ ...point, size: 0 }, width, height).y).toBe(origin.y * height);
+    });
+    const ridge = createRidgeData(state, width, height);
+    ridge.profile.forEach((value, index) => expect(ridge.base[index] - value).toBeLessThan(origin.y));
+  }
+});
+
+it('projects approaching terrain with accelerating outward movement and matching height magnification', () => {
+  const state = createMountains();
+  advanceMountains(state, history(0.1), true, 1 / 60);
+  const origin = coverVanishingPoint(1200, 800);
+  for (const side of [-1, 1] as const) {
+    const views = [0, 0.25, 0.5, 0.75].map(progress =>
+      projectMountain({ ...state.peaks[0], side, depth: 32 - (32 - 1.8) * progress }, 1200, 800)
+    );
+    const steps = views.slice(1).map((view, index) => Math.abs(view.x - views[index].x));
+    expect(steps[1]).toBeGreaterThan(steps[0]);
+    expect(steps[2]).toBeGreaterThan(steps[1]);
+    views.forEach(view => {
+      const outward = ((view.x - origin.x * 1200) * side) / (1200 / 2 + 800 * 0.85);
+      expect(view.scale / views[0].scale).toBeCloseTo(1 + (1 / 0.45 - 1) * outward);
+      expect(view.y + view.scale).toBeCloseTo(origin.y * 800);
+    });
+  }
+});
+
+it('rounds rapid volume flutter into continuous slopes while still following sustained changes', () => {
+  const state = createMountains(),
+    frames = history(0.1);
+  advanceMountains(state, frames, true, 1 / 60);
+  const levels: number[] = [];
+  for (let index = 0; index < 120; index++) {
+    frames.unshift(frame(index % 2 ? 0.1 : 0.3));
+    frames.pop();
+    advanceMountains(state, frames, true, 1 / 60);
+    levels.push(state.peaks[state.peaks.length - 1].size);
+  }
+  const steady = levels.slice(-40);
+  expect(Math.max(...steady) - Math.min(...steady)).toBeLessThan(0.1);
+  expect(Math.min(...steady)).toBeGreaterThan(0.2);
+  feed(state, frames, 30);
+  expect(state.peaks[state.peaks.length - 1].size).toBeGreaterThan(0.75);
 });
 
 it('gives transients broad angular shoulders without leaking between channels', () => {
@@ -240,8 +309,32 @@ it('gives transients broad angular shoulders without leaking between channels', 
   const at = (sample: number, side = -1) =>
     levels[state.peaks.findIndex(point => point.side === side && point.sample === sample)];
   expect(at(64)).toBeCloseTo(0.6);
-  expect(at(62)).toBeCloseTo(0.48);
-  expect(at(66)).toBeCloseTo(0.48);
-  expect(at(54)).toBeCloseTo(0);
+  expect(at(62)).toBeCloseTo(0.5425);
+  expect(at(66)).toBeCloseTo(0.555);
+  expect(at(36)).toBeCloseTo(0);
   expect(at(64, 1)).toBe(0);
+});
+
+it('uses waveform brightness for peak shape independently of volume and phase', () => {
+  const tone = (cycles: number, gain = 0.4) =>
+    Float32Array.from({ length: 1024 }, (_, index) => gain * Math.sin((index / 1024) * Math.PI * cycles * 2));
+  const bass = tone(3),
+    treble = tone(70);
+  expect(mountainVolume(bass)).toBeCloseTo(mountainVolume(treble));
+  expect(mountainSharpness(treble)).toBeGreaterThan(mountainSharpness(bass) * 3);
+  expect(mountainSharpness(treble.map(value => -value))).toBeCloseTo(mountainSharpness(treble));
+  expect(mountainSharpness(tone(3, 0.1))).toBeCloseTo(mountainSharpness(bass));
+  expect(mountainSharpness(frame(0))).toBe(0);
+  expect(mountainSharpness([])).toBe(0);
+  const slopes = [bass, treble].map(sound => {
+    const state = createMountains();
+    advanceMountains(state, history(0), true, 1 / 60);
+    const peak = state.peaks.find(point => point.side === -1 && point.sample === 64);
+    if (!peak) throw new Error('Missing ridge sample');
+    peak.size = 0.6;
+    peak.sharpness = mountainSharpness(sound);
+    const levels = mountainLevels(state.peaks);
+    return levels[state.peaks.findIndex(point => point.side === -1 && point.sample === 60)];
+  });
+  expect(slopes[0]).toBeGreaterThan(slopes[1]);
 });
