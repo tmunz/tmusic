@@ -20,3 +20,31 @@ export const panoramaFragments = (width: number, height: number) => {
     };
   });
 };
+
+/** The panorama's deepest gap, where the cover's red light shows strongest (panorama coordinates). */
+export const PANORAMA_GLOW = { x: 1040, y: 292, radiusX: 190, radiusY: 52 };
+
+/**
+ * The dark conifer line behind the far range on the right half of the cover, in panorama coordinates: it
+ * starts right of the glow, rises gradually and runs on to the panorama's edge. Deterministic, so the
+ * silhouette is the same on every load.
+ */
+export const treelinePath = (from = 1060, to = PANORAMA.width, base = 335): string => {
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const point = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  const path = [`M${point(from, base)}`];
+  for (let x = from; x < to;) {
+    const width = Math.min(7 + random() * 9, to - x);
+    const ramp = Math.min(1, (x - from) / 160);
+    // A slow swell of the forest's height, single trees standing out of it.
+    const forest = 182 + 14 * Math.sin(x / 97) + 9 * Math.sin(x / 41 + 1.3) - random() * 22;
+    const top = base - (base - forest) * ramp;
+    const shoulder = Math.min(base, top + width * (1.1 + random() * 0.6));
+    path.push(`L${point(x, shoulder)}`, `L${point(x + width / 2, top)}`);
+    x += width;
+    path.push(`L${point(x, shoulder)}`);
+  }
+  path.push(`L${point(to, base)}Z`);
+  return path.join('');
+};

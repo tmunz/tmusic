@@ -31,6 +31,7 @@ import computerwelt from './computerwelt';
 import somethingToDieFor from './something-to-die-for';
 import licensedToIll from './licensed-to-ill';
 import kidA from './kid-a';
+import horses from './horses';
 import custom from './custom';
 
 export default [
@@ -47,6 +48,7 @@ export default [
   karpatenhund,
   chvrchesEveryEyeOpen,
   crises,
+  horses,
   pushTheSkyAway,
   crossingTheRubicon,
   somethingToDieFor,
@@ -54,13 +56,13 @@ export default [
   abbeyRoad,
   neverGonnaGiveYouUp,
   musicForTheMasses,
-  // kidA,
   vivaLaVida,
   santigold,
   velvetUnderground,
   licensedToIll,
   fiveMilesOut,
   minorEarthMajorSky,
+  kidA,
   theRiddle,
   oscilloscope,
   arcticMonkeysAM,
@@ -69,6 +71,8 @@ export default [
   custom,
 ];
 
+// Pixies – Surfer Rosa
+// Rage Against the Machine – Rage Against the Machine
 // Brockdorff Klang Labor
 // Mogwai - Every Country's Sun
 // Kite - VI

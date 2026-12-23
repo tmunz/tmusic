@@ -1,5 +1,7 @@
 import { useId } from 'react';
-import { PANORAMA, PANORAMA_FIRES, panoramaFragments } from './panorama';
+import { PANORAMA, PANORAMA_FIRES, PANORAMA_GLOW, panoramaFragments, treelinePath } from './panorama';
+
+const TREELINE = treelinePath();
 
 const ARTWORK = {
   sky: require('./kid-a-sky.png'),
@@ -18,11 +20,26 @@ export const BackgroundRange = ({ width, height, reducedMotion }: BackgroundRang
   const id = useId();
   const scale = height / PANORAMA.height;
   const fireScale = PANORAMA.height / 640;
+  const left = (width - height * 3) / 2;
+  const glow = {
+    x: left + PANORAMA_GLOW.x * scale,
+    y: PANORAMA_GLOW.y * scale,
+    radiusX: PANORAMA_GLOW.radiusX * scale,
+    radiusY: PANORAMA_GLOW.radiusY * scale,
+  };
   return (
     <div className="kid-a-background" aria-hidden="true">
       <img className="kid-a-sky" src={ARTWORK.sky} alt="" />
       {/* The cover's red light at the foot of the distant range, where the gaps between the peaks reach lowest. */}
-      <div className="kid-a-glow" />
+      <div
+        className="kid-a-glow"
+        style={{
+          backgroundImage:
+            `radial-gradient(${glow.radiusX}px ${glow.radiusY}px at ${glow.x}px ${glow.y}px, ` +
+            'rgba(180, 34, 8, 0.95), rgba(150, 26, 6, 0.5) 55%, transparent), ' +
+            'linear-gradient(to bottom, transparent 26%, rgba(110, 20, 6, 0.35) 38%, rgba(90, 16, 4, 0.3) 44%, transparent 50%)',
+        }}
+      />
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="kid-a-range">
         <defs>
           {[0, 1].map(fire => (
@@ -85,6 +102,8 @@ export const BackgroundRange = ({ width, height, reducedMotion }: BackgroundRang
             className="kid-a-range-fragment"
             transform={`translate(${fragment.x} 0) scale(${fragment.scaleX} ${fragment.scaleY})`}
           >
+            {/* The cover's dark forest behind the far range, only visible in the gaps between the peaks. */}
+            <path className="kid-a-treeline" d={TREELINE} />
             <image
               className="kid-a-original-range"
               href={PANORAMA.image}
@@ -93,7 +112,7 @@ export const BackgroundRange = ({ width, height, reducedMotion }: BackgroundRang
             />
           </g>
         ))}
-        <g transform={`translate(${(width - height * 3) / 2} 0) scale(${scale})`}>
+        <g transform={`translate(${left} 0) scale(${scale})`}>
           {PANORAMA_FIRES.map((anchor, fire) => (
             <g
               key={fire}

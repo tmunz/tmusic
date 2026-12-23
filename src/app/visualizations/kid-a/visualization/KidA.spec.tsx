@@ -8,14 +8,18 @@ import { KidA } from './KidA';
 import kidA from '../index';
 import { COVER_HORIZON } from './perspective';
 import { PANORAMA } from './panorama';
+import { landscapeShader } from './landscapeShader';
+import { mountainShader } from './mountainShader';
 
 jest.mock('../../../ui/shader-image/ShaderImage', () => ({ ShaderImage: jest.fn(() => null) }));
 jest.mock('../../../sampleProvider/useSampleProviderTexture', () => ({ useSampleProviderTexture: jest.fn() }));
 
-const shader = () => {
-  const calls = jest.mocked(ShaderImage).mock.calls;
+const shaderOf = (fragmentShader: string) => {
+  const calls = jest.mocked(ShaderImage).mock.calls.filter(([props]) => props.fragmentShader === fragmentShader);
   return calls[calls.length - 1][0];
 };
+// The grey interference band; the mountains are a second shader below it.
+const shader = () => shaderOf(landscapeShader);
 
 const frame = (elapsedTime: number) => {
   const uniforms = shader().getUniforms;
@@ -83,9 +87,11 @@ describe('Kid A landscape integration', () => {
     expect(width / span).toBeCloseTo(height / coverHeight);
     expect(frame(0).vanishingPoint.value.y).toBe(COVER_HORIZON);
     expect(frame(0).vanishingPoint.value.x).toBeCloseTo(0.5 + (43 / 640) * (height / width));
-    const mountains = container.querySelector('canvas');
-    expect(mountains?.width).toBe(width);
-    expect(mountains?.height).toBe(height);
+    const mountains = shaderOf(mountainShader);
+    expect(mountains.width).toBe(width);
+    expect(mountains.height).toBe(height);
+    expect(mountains.objectFit).toBe('fill');
+    expect(mountains.getUniforms?.({} as RootState).resolution.value).toEqual({ x: width, y: height });
     expect(container.querySelector('.kid-a-range')?.getAttribute('viewBox')).toBe(`0 0 ${width} ${height}`);
     expect(container.querySelector('.kid-a-range')?.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
     const fragments = container.querySelectorAll('.kid-a-range-fragment');
@@ -98,6 +104,17 @@ describe('Kid A landscape integration', () => {
       expect(Number(scale?.[2])).toBeCloseTo(height / PANORAMA.height);
       expect(transform).toMatch(/translate\([-.\d]+ 0\)/);
     });
+  });
+
+  it('gives each shader every uniform it declares', () => {
+    render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    samples.push(new Float32Array(96).fill(0.3), new Float32Array(96).fill(0.2));
+    for (const source of [landscapeShader, mountainShader]) {
+      const declared = [...source.matchAll(/uniform \w+ (\w+);/g)].map(([, name]) => name);
+      expect(declared.length).toBeGreaterThan(5);
+      const uniforms = shaderOf(source).getUniforms?.({ clock: { elapsedTime: 0 } } as RootState) ?? {};
+      expect(Object.keys(uniforms).sort()).toEqual([...declared].sort());
+    }
   });
 
   it('waits for a nonzero viewport before mounting a WebGL canvas', () => {
@@ -157,6 +174,26 @@ describe('Kid A landscape integration', () => {
     expect(stopping.sampleActive.value).toBe(0);
     expect(updates[0]).toHaveBeenCalledTimes(1);
     expect(updates[1]).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the interference lines glide with the smoothly shown history instead of jumping per sample', () => {
+    let now = 1000;
+    jest.spyOn(performance, 'now').mockImplementation(() => now);
+    render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    const shown: number[] = [];
+    for (let draw = 0; draw < 240; draw++) {
+      const before = Math.floor((now * 60) / 1000);
+      now += 1000 / 144;
+      // Samples arrive at 60 Hz, out of step with a 144 Hz screen: some draws get none, some one.
+      for (let sample = before; sample < Math.floor((now * 60) / 1000); sample++)
+        samples.push(new Float32Array(96).fill(0.5), new Float32Array(96).fill(0.5));
+      const uniforms = frame(draw / 144);
+      expect(uniforms.historyLines.value).toBeGreaterThan(1);
+      shown.push(uniforms.historyShown.value);
+    }
+    const steps = shown.slice(120).map((value, at) => value - shown[119 + at]);
+    expect(Math.min(...steps)).toBeGreaterThan(0.2);
+    expect(Math.max(...steps)).toBeLessThan(0.7);
   });
 
   it('uses the mono history without updating a second channel', () => {

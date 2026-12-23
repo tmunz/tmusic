@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Channel, SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
 import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
@@ -10,6 +10,7 @@ import { BackgroundRange } from './BackgroundRange';
 import { createPanoramaMaterial, MountainMaterial } from './mountainMaterial';
 import { COVER_GROUND_END, coverVanishingPoint } from './perspective';
 import { PANORAMA } from './panorama';
+import { SampleClock, followSamples, hearFrames } from './sampleClock';
 
 interface KidALandscapeProps {
   sampleProvider: SampleProvider;
@@ -19,6 +20,9 @@ interface KidALandscapeProps {
   sampleContrast: number;
   sampleThreshold: number;
 }
+
+/** Frames per interference line: each line keeps one waveform while it glides towards the viewer. */
+const HISTORY_LINES = 3;
 
 const rightSamples = (provider?: SampleProvider): Float32Array => provider?.flat(Channel.RIGHT) ?? new Float32Array();
 
@@ -34,6 +38,9 @@ export const KidALandscape = ({
   const [rightTexture, updateRightTexture] = useSampleProviderTexture(sampleProvider, rightSamples);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [material, setMaterial] = useState<MountainMaterial | null>(null);
+  // The ground's rows follow the same smoothly running sample position as the mountains.
+  const clock = useRef<SampleClock>({ position: 0 });
+  const lastFrame = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const image = new Image();
@@ -54,10 +61,17 @@ export const KidALandscape = ({
 
   const getUniforms = () => {
     // The shader gates inactive input to zero, independently of the indicator baseline.
+    const now = performance.now();
+    const delta = lastFrame.current === undefined ? 0 : (now - lastFrame.current) / 1000;
+    lastFrame.current = now;
     if (sampleProvider.active) {
       updateSampleTexture();
       if (sampleProvider.stereo) updateRightTexture();
+      hearFrames(clock.current, sampleProvider.samplesLeft);
+      followSamples(clock.current, delta, sampleProvider.rps * sampleProvider.sampleSize);
     }
+    const shown = clock.current.shown ?? clock.current.position;
+    const lag = sampleProvider.active ? clock.current.position - shown : 0;
     return {
       sampleData: { value: sampleTexture },
       rightSampleData: { value: rightTexture },
@@ -70,6 +84,10 @@ export const KidALandscape = ({
       motionStrength: { value: reducedMotion ? 0 : 1 },
       vanishingPoint: { value: coverVanishingPoint(width, height) },
       groundEnd: { value: COVER_GROUND_END },
+      historyLag: { value: lag },
+      // A multiple of the line spacing keeps float precision without moving any line.
+      historyShown: { value: sampleProvider.active ? shown % (HISTORY_LINES * 4096) : 0 },
+      historyLines: { value: HISTORY_LINES },
     };
   };
 
