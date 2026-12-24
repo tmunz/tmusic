@@ -4,9 +4,10 @@ import { useActivityToggle } from '../../utils/useActivityToggle';
 
 interface MenubarProps extends HTMLAttributes<HTMLDivElement> {
   hideTimeout: number;
+  position?: 'top' | 'bottom';
 }
 
-export const Menubar = ({ hideTimeout, children }: MenubarProps) => {
+export const Menubar = ({ hideTimeout, position = 'bottom', children }: MenubarProps) => {
   const [activeItems, setActiveItems] = useState<Set<number>>(new Set());
   const childrenCount = React.Children.count(children);
 
@@ -32,7 +33,7 @@ export const Menubar = ({ hideTimeout, children }: MenubarProps) => {
   const visible = useActivityToggle(true, activeItems.size === 0, hideTimeout);
 
   return (
-    <div className={`menubar ${visible ? 'visible' : 'hidden'}`}>
+    <div className={`menubar menubar-${position} ${visible ? 'visible' : 'hidden'}`}>
       {React.Children.map(children, (child, index) => {
         if (!React.isValidElement<{ onActiveChange?: (isActive: boolean) => void }>(child)) return child;
         return React.cloneElement(child, {

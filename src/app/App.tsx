@@ -10,8 +10,9 @@ import { useAppState, VisualizationAction } from './AppContext';
 import { Carousel } from './ui/carousel';
 import { VisualizationComponent } from './visualizations/VisualizationComponent';
 import { CollapsibleMenubarItem } from './ui/menubar/CollapsibleMenubarItem';
-import { PiInfo, PiSlidersHorizontalDuotone, PiVinylRecord } from 'react-icons/pi';
+import { PiInfo, PiListMagnifyingGlass, PiSlidersHorizontalDuotone, PiVinylRecord } from 'react-icons/pi';
 import { VisualizationInfo } from './visualizations/VisualizationInfo';
+import { VisualizationList } from './visualizations/VisualizationList';
 import { SampleProvider } from './sampleProvider/SampleProvider';
 import { AboutComponent } from './AboutComponent';
 
@@ -84,6 +85,15 @@ export function App() {
   return (
     <div className="tmusic" ref={elementRef} style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
       <Carousel items={items} selectedId={appState.visualization?.id} onSelect={selectVisualization} defaultFocus />
+      <Menubar hideTimeout={3000} position="top">
+        <CollapsibleMenubarItem icon={PiListMagnifyingGlass}>
+          <VisualizationList
+            visualizations={visualizations}
+            selectedId={appState.visualization?.id}
+            onSelect={selectVisualization}
+          />
+        </CollapsibleMenubarItem>
+      </Menubar>
       <Menubar hideTimeout={3000}>
         <CollapsibleMenubarItem icon={PiInfo}>
           <AboutComponent />

@@ -46,8 +46,8 @@ describe('SpotifySearch', () => {
     fireEvent.click(screen.getByRole('button', { name: /Moonlight Shadow.*Song/ }));
     expect(onChoose).toHaveBeenCalledWith(results[1]);
     // it takes a moment until it plays: it is marked meanwhile
-    expect(screen.getByRole('button', { name: /Moonlight Shadow/ })).toHaveClass('spotify-search-chosen');
-    expect(screen.getByRole('button', { name: /Crises/ })).not.toHaveClass('spotify-search-chosen');
+    expect(screen.getByRole('button', { name: /Moonlight Shadow/ })).toHaveClass('cover-item-active');
+    expect(screen.getByRole('button', { name: /Crises/ })).not.toHaveClass('cover-item-active');
   });
 
   it('says so when nothing is found, or the search fails', async () => {

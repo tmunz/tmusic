@@ -19,13 +19,15 @@
     opacity: 1;
     transform-origin: bottom;
     transition: width var(--collapsible-menubar-item-transition-duration),
-      opacity var(--collapsible-menubar-item-transition-duration) ease-in-out;
+      opacity var(--collapsible-menubar-item-transition-duration) ease-in-out,
+      content-visibility var(--collapsible-menubar-item-transition-duration) allow-discrete;
     display: flex;
     flex-direction: column;
 
     &.menu-item-content-hidden {
       width: 0 !important;
       opacity: 0;
+      content-visibility: hidden;
     }
 
     .menu-item-content-wrapper {

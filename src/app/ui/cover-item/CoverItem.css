@@ -1,0 +1,56 @@
+.cover-item {
+  .cover-item-button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: var(--cover-item-size, 2.75rem) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: center;
+    padding: 0.35rem;
+    /* not the look of the buttons of the menubar */
+    background-color: transparent;
+    backdrop-filter: none;
+    border: none;
+    border-radius: 4px;
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    &.cover-item-active {
+      background-color: rgba(255, 255, 255, 0.22);
+    }
+  }
+
+  img,
+  .cover-item-no-cover {
+    grid-row: span 2;
+    width: var(--cover-item-size, 2.75rem);
+    height: var(--cover-item-size, 2.75rem);
+    object-fit: cover;
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .cover-item-name,
+  .cover-item-details {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .cover-item-name {
+    align-self: end;
+    font-weight: 500;
+  }
+
+  .cover-item-details {
+    align-self: start;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+  }
+}

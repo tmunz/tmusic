@@ -1,6 +1,7 @@
 import './SpotifySearch.css';
 import { FocusEvent, useEffect, useRef, useState } from 'react';
 import { PiArrowCounterClockwise } from 'react-icons/pi';
+import { CoverItem } from '../../../ui/cover-item/CoverItem';
 import { IconButton } from '../../../ui/icon-button/IconButton';
 import { MusicLoader } from '../../../ui/music-loader/MusicLoader';
 import { Input } from '../../../ui/input/TextInput';
@@ -112,24 +113,14 @@ export const SpotifySearch = ({ search: searchSpotify, onChoose, onReset, onFocu
           {results.length > 0 && (
             <ul>
               {results.map(result => (
-                <li key={keyOf(result)}>
-                  <button
-                    type="button"
-                    className={`spotify-search-result ${chosen === keyOf(result) ? 'spotify-search-chosen' : ''}`}
-                    onClick={() => choose(result)}
-                  >
-                    {result.imageUrl ? (
-                      <img src={result.imageUrl} alt="" />
-                    ) : (
-                      <span className="spotify-search-no-cover" />
-                    )}
-                    <span className="spotify-search-name">{result.name}</span>
-                    <span className="spotify-search-details">
-                      {result.type === 'album' ? 'Album' : 'Song'}
-                      {result.artists && ` · ${result.artists}`}
-                    </span>
-                  </button>
-                </li>
+                <CoverItem
+                  key={keyOf(result)}
+                  imgSrc={result.imageUrl}
+                  name={result.name}
+                  details={`${result.type === 'album' ? 'Album' : 'Song'}${result.artists && ` · ${result.artists}`}`}
+                  isActive={chosen === keyOf(result)}
+                  onClick={() => choose(result)}
+                />
               ))}
             </ul>
           )}

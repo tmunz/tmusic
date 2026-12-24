@@ -19,6 +19,18 @@
     opacity: 0;
   }
 
+  &.menubar-top {
+    align-items: start;
+
+    &.hidden {
+      transform: translateY(-100%);
+    }
+
+    .collapsible-menubar-item {
+      flex-direction: column-reverse;
+    }
+  }
+
   button {
     background-color: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(10px);
@@ -27,9 +39,9 @@
   & > * {
     pointer-events: all;
     max-width: 100%;
+  }
 
-    &:last-child {
-      margin-left: auto;
-    }
+  &.menubar-bottom > *:last-child {
+    margin-left: auto;
   }
 }
