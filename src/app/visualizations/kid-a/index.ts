@@ -1,7 +1,9 @@
 import { WaveformAnalyzerConfig } from '../../audio/analyzer/waveform/WaveformAnalyzerConfig';
-import { SettingType } from '../../settings/Setting';
+import { SettingType, Settings } from '../../settings/Setting';
 import { Visualization } from '../Visualization';
 import { KidA } from './visualization/KidA';
+
+const showsDynamicGround = (settings: Settings) => settings.dynamicGround?.value !== false;
 
 const kidA: Visualization = {
   id: 'kid-a',
@@ -20,6 +22,20 @@ const kidA: Visualization = {
       stereo: true,
     }).settings(),
     visualization: {
+      dynamicMountains: {
+        id: 'dynamicMountains',
+        name: 'Dynamic Mountains',
+        description: 'Shows the mountain range formed by the sound',
+        type: SettingType.BOOLEAN,
+        value: true,
+      },
+      dynamicGround: {
+        id: 'dynamicGround',
+        name: 'Dynamic Ground',
+        description: "Shows the sound as grey lines on the ground; off shows the artwork's lines",
+        type: SettingType.BOOLEAN,
+        value: true,
+      },
       lineIndicator: {
         id: 'lineIndicator',
         name: 'Sample Indicator',
@@ -27,6 +43,7 @@ const kidA: Visualization = {
         type: SettingType.NUMBER,
         value: 0.5,
         params: { min: 0, max: 1, step: 0.05 },
+        isVisible: showsDynamicGround,
       },
       sampleContrast: {
         id: 'sampleContrast',
@@ -36,6 +53,7 @@ const kidA: Visualization = {
         type: SettingType.NUMBER,
         value: 1,
         params: { min: 0, max: 2, step: 0.05 },
+        isVisible: showsDynamicGround,
       },
       sampleThreshold: {
         id: 'sampleThreshold',
@@ -44,6 +62,7 @@ const kidA: Visualization = {
         type: SettingType.NUMBER,
         value: 0.1,
         params: { min: 0, max: 1, step: 0.01 },
+        isVisible: showsDynamicGround,
       },
     },
   },

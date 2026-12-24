@@ -15,7 +15,7 @@ import { MountainMaterial } from './mountainMaterial';
 import { mountainShader } from './mountainShader';
 import { coverVanishingPoint } from './perspective';
 import { WINDOW_SPAN, paintingStrip } from './painting';
-import { POINTS_PER_FRAME, advanceRidge, createRidge, ridgeLag } from './ridge';
+import { POINTS_PER_FRAME, advanceRidge, createRidge } from './ridge';
 
 interface MountainFieldProps {
   sampleProvider: SampleProvider;
@@ -79,7 +79,9 @@ export const MountainField = ({ sampleProvider, width, height, reducedMotion, ma
     data.set(rightLevels, count);
     levels.current.needsUpdate = true;
     const frames = Math.max(1, left.length);
-    const shown = ridge.current.clock.shown ?? ridge.current.clock.position;
+    // The history follows the samples' own clock: it trails the newest frame by less than one, so each frame
+    // glides out of the gap over its period; stopped, it holds where it was.
+    const shown = sampleProvider.position(now);
     // Silence everywhere shows no ridge at all; silence between sounds is low terrain.
     const audible = leftLevels.some(level => level > 0) || rightLevels.some(level => level > 0);
     const strip = painting?.image as HTMLCanvasElement | undefined;
@@ -88,7 +90,7 @@ export const MountainField = ({ sampleProvider, width, height, reducedMotion, ma
       levelCount: { value: count },
       pointsPerFrame: { value: POINTS_PER_FRAME },
       historyFrames: { value: frames },
-      historyLag: { value: ridgeLag(ridge.current) },
+      historyLag: { value: reducedMotion ? 0 : sampleProvider.received - shown },
       painting: { value: painting },
       paintingSize: { value: { x: strip?.width ?? 1, y: strip?.height ?? 1 } },
       // The painting moves with the shown history; wrapped at the texture's width, where it repeats.

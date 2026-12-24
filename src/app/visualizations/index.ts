@@ -32,6 +32,7 @@ import somethingToDieFor from './something-to-die-for';
 import licensedToIll from './licensed-to-ill';
 import kidA from './kid-a';
 import horses from './horses';
+import nevermind from './nevermind';
 import custom from './custom';
 
 export default [
@@ -56,13 +57,15 @@ export default [
   abbeyRoad,
   neverGonnaGiveYouUp,
   musicForTheMasses,
+  enTuCalle,
   vivaLaVida,
   santigold,
   velvetUnderground,
   licensedToIll,
-  fiveMilesOut,
   minorEarthMajorSky,
+  fiveMilesOut,
   kidA,
+  nevermind,
   theRiddle,
   oscilloscope,
   arcticMonkeysAM,
@@ -81,7 +84,6 @@ export default [
 // Wes Montgomery - Road Song
 // Elo - Time
 // Little River Band - Time Exposure
-// Nirvana - Nevermind
 // The Who - Who's Next
 // Green Day - American Idiot
 // Bruce Springsteen - Born in the USA

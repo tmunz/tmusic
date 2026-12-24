@@ -16,6 +16,10 @@ export class SampleProvider {
   private _queues: Float32Array[][] = [[], []]; // [Left/Mono channel, Right channel]
   private _sampleRate: number;
   private _size: number;
+  private _received = 0;
+  private _newestAt?: number;
+  private _period: number;
+  private _held = 0;
 
   constructor(size: number, sampleRate: number, defaultValue: Float32Array = new Float32Array(1)) {
     if (size <= 0) {
@@ -23,6 +27,7 @@ export class SampleProvider {
     }
     this._size = size;
     this._sampleRate = sampleRate;
+    this._period = 1000 / sampleRate;
     this._frameSize = defaultValue.length;
     this._defaultValue = defaultValue[0] ?? 0;
     this._queues[Channel.LEFT] = new Array(size).fill(defaultValue);
@@ -86,9 +91,26 @@ export class SampleProvider {
     return this._queues[Channel.RIGHT];
   }
 
-  push = (left?: Float32Array, right?: Float32Array) => {
+  /** Samples received while active, so the newest one is number received - 1. */
+  get received() {
+    return this._received;
+  }
+
+  /**
+   * The samples' own clock, in sample periods: the newest sample's number plus the part of a period that has passed
+   * since it arrived, so sample n arrived position - n periods ago. Samples arrive on a timer that is not in step
+   * with the screen; placing the history by this position moves it smoothly instead of a whole sample at a time.
+   * It waits at the next sample when one is late, and holds where it was while the input is off.
+   */
+  position = (now: number = performance.now()): number => {
+    if (!this._active || this._newestAt === undefined) return this._held;
+    return this._received - 1 + Math.min(1, Math.max(0, (now - this._newestAt) / this._period));
+  };
+
+  push = (left?: Float32Array, right?: Float32Array, at: number = performance.now()) => {
     const prevActive = this._active;
     if (left === undefined) {
+      if (prevActive) this._held = this.position(at);
       this._active = false;
       for (let i = 0; i < this._size; i++) {
         this._queues[Channel.LEFT].unshift(new Float32Array(this._frameSize).fill(this._defaultValue));
@@ -103,6 +125,11 @@ export class SampleProvider {
     } else if (left.length !== this._frameSize) {
       console.warn(`Pushed sample frame size (${left.length}) does not match expected frame size (${this._frameSize}). Ignoring this sample.`);
     } else {
+      // the timer's real period (it differs from the nominal one: setInterval takes whole milliseconds)
+      const gap = prevActive && this._newestAt !== undefined ? at - this._newestAt : 0;
+      if (gap > 0 && gap < 4000 / this._sampleRate) this._period += (gap - this._period) * 0.05;
+      this._received++;
+      this._newestAt = at;
       this._active = true;
       this._queues[Channel.LEFT].unshift(left);
       if (this._queues[Channel.LEFT].length > this._size) {

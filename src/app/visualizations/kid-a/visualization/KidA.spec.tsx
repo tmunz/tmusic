@@ -61,10 +61,75 @@ describe('Kid A landscape integration', () => {
   it('uses waveform samples and offers sample visibility, contrast and threshold controls', () => {
     expect(kidA.settings?.samples?.audioAnalyser.value).toBe('waveform');
     expect(Object.keys(kidA.settings?.visualization ?? {})).toEqual([
+      'dynamicMountains',
+      'dynamicGround',
       'lineIndicator',
       'sampleContrast',
       'sampleThreshold',
     ]);
+  });
+
+  it('switches the dynamic mountains and the dynamic ground on by default and offers the sample controls only with the dynamic ground', () => {
+    const settings = kidA.settings?.visualization ?? {};
+    expect(settings.dynamicMountains.value).toBe(true);
+    expect(settings.dynamicGround.value).toBe(true);
+    for (const id of ['lineIndicator', 'sampleContrast', 'sampleThreshold']) {
+      expect(settings[id].isVisible?.(settings)).toBe(true);
+      expect(
+        settings[id].isVisible?.({ ...settings, dynamicGround: { ...settings.dynamicGround, value: false } })
+      ).toBe(false);
+    }
+  });
+
+  it('shows nothing in place of hidden dynamic mountains', () => {
+    const { container } = render(
+      <KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} dynamicMountains={false} />
+    );
+    expect(jest.mocked(ShaderImage).mock.calls.some(([props]) => props.fragmentShader === mountainShader)).toBe(false);
+    expect(container.querySelector('.mountain-field')).toBeNull();
+    expect(container.querySelector('.kid-a-original-range')).not.toBeNull();
+    expect(shader().width).toBe(1200);
+  });
+
+  it.each([
+    [390, 844],
+    [800, 800],
+    [1200, 800],
+    [2800, 600],
+  ])("shows the artwork's grey ground lines in a %i × %i view in place of the dynamic ground", (width, height) => {
+    const { container } = render(<KidA sampleProvider={samples} canvas={{ width, height }} dynamicGround={false} />);
+    expect(jest.mocked(ShaderImage).mock.calls.some(([props]) => props.fragmentShader === landscapeShader)).toBe(false);
+    expect(container.querySelector('.kid-a-interference')).toBeNull();
+    const ground = container.querySelector('.kid-a-ground');
+    const viewBox = ground?.getAttribute('viewBox') ?? '';
+    expect(viewBox).toBe(container.querySelector('.kid-a-diagonals')?.getAttribute('viewBox'));
+    // The effects mask's red channel holds the cover's grey ground.
+    expect(ground?.querySelector('feColorMatrix')?.getAttribute('values')).toBe(
+      '1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0'
+    );
+    ground?.querySelectorAll('svg > image').forEach(image => {
+      expect(image.getAttribute('mask')).toMatch(/^url\(#.+-ground\)$/);
+    });
+    // Wider than the cover, its outermost complete columns stretch to the view's edges, without mirroring.
+    const [left, , span] = viewBox.split(' ').map(Number);
+    const parts = [...(ground?.querySelectorAll(':scope > svg') ?? [])].map(part => ({
+      x: Number(part.getAttribute('x')),
+      width: Number(part.getAttribute('width')),
+      source: Number(part.getAttribute('viewBox')?.split(' ')[2]),
+      stretched: part.getAttribute('preserveAspectRatio') === 'none',
+    }));
+    expect(parts.length).toBe(width >= height ? 3 : 1);
+    expect(Math.min(...parts.map(part => part.x))).toBeLessThanOrEqual(Math.max(left, 0) + 90);
+    if (parts.length === 3) {
+      expect(parts.map(part => part.stretched)).toEqual([true, false, true]);
+      expect(parts[0].x).toBeCloseTo(left);
+      expect(parts[0].source).toBeLessThan(1);
+      expect(parts[2].x + parts[2].width).toBeCloseTo(left + span);
+      expect(parts[0].x + parts[0].width).toBeCloseTo(parts[1].x);
+      expect(parts[1].x + parts[1].width).toBeCloseTo(parts[2].x);
+    }
+    expect(ground?.innerHTML).not.toContain('scale(-1');
+    expect(shaderOf(mountainShader).width).toBe(width);
   });
 
   it.each([
@@ -186,10 +251,15 @@ describe('Kid A landscape integration', () => {
       now += 1000 / 144;
       // Samples arrive at 60 Hz, out of step with a 144 Hz screen: some draws get none, some one.
       for (let sample = before; sample < Math.floor((now * 60) / 1000); sample++)
-        samples.push(new Float32Array(96).fill(0.5), new Float32Array(96).fill(0.5));
+        samples.push(new Float32Array(96).fill(0.5), new Float32Array(96).fill(0.5), ((sample + 1) * 1000) / 60);
       const uniforms = frame(draw / 144);
       expect(uniforms.historyLines.value).toBeGreaterThan(1);
       shown.push(uniforms.historyShown.value);
+      // The mountains follow the same clock, never ahead of the newest frame and less than one behind it.
+      const mountains = shaderOf(mountainShader).getUniforms?.({ clock: { elapsedTime: draw / 144 } } as RootState);
+      expect(mountains?.historyLag.value).toBeGreaterThanOrEqual(0);
+      expect(mountains?.historyLag.value).toBeLessThanOrEqual(1);
+      expect(samples.received - mountains?.historyLag.value).toBeCloseTo(uniforms.historyShown.value);
     }
     const steps = shown.slice(120).map((value, at) => value - shown[119 + at]);
     expect(Math.min(...steps)).toBeGreaterThan(0.2);
@@ -208,8 +278,12 @@ describe('Kid A landscape integration', () => {
   it('disables spatial movement for reduced-motion preferences', () => {
     Object.defineProperty(preference, 'matches', { value: true });
     render(<KidA sampleProvider={samples} canvas={{ width: 1200, height: 800 }} />);
+    samples.push(new Float32Array(96).fill(0.5), undefined, performance.now() - 8);
     const uniforms = frame(0.1);
     expect(uniforms.motionStrength.value).toBe(0);
+    const mountains = shaderOf(mountainShader).getUniforms?.({ clock: { elapsedTime: 0.1 } } as RootState);
+    expect(mountains?.historyLag.value).toBe(0);
+    expect(mountains?.paintingShift.value).toBe(0);
     expect(document.querySelectorAll('.kid-a-background feTurbulence animate')).toHaveLength(0);
   });
 

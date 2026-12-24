@@ -1,5 +1,4 @@
 import { clampLevel } from './terrain';
-import { SampleClock, followSamples, hearFrames } from './sampleClock';
 
 type Frame = ArrayLike<number>;
 type Frames = ArrayLike<Frame>;
@@ -20,8 +19,6 @@ const SINK = 0.22;
  * right half (mono forms both), the newest sound at the vanishing point and older sound further out.
  */
 export interface Ridge {
-  /** Smoothly running sample position: the history glides outward instead of stepping per arriving frame. */
-  clock: SampleClock;
   /** 1 while sound plays; sinks to 0 after it stops. */
   fade: number;
   /** Skyline levels of the left and the right half, newest first, POINTS_PER_FRAME per history frame. */
@@ -30,7 +27,6 @@ export interface Ridge {
 }
 
 export const createRidge = (): Ridge => ({
-  clock: { position: 0 },
   fade: 0,
   levels: [new Float32Array(0), new Float32Array(0)],
   reducedMotion: false,
@@ -121,12 +117,5 @@ export const advanceRidge = (
   const perSecond = Number.isFinite(rate) ? Math.max(1, rate) : 60;
   ridge.fade = 1;
   ridge.reducedMotion = reducedMotion;
-  hearFrames(ridge.clock, left);
-  followSamples(ridge.clock, delta, perSecond);
-  if (reducedMotion) ridge.clock.shown = ridge.clock.position;
   ridge.levels = [ridgeLevels(left, perSecond, reducedMotion), ridgeLevels(right ?? left, perSecond, reducedMotion)];
 };
-
-/** Frames the shown history trails the newest frame (fractional, so the ridge glides). */
-export const ridgeLag = (ridge: Ridge): number =>
-  ridge.reducedMotion ? 0 : ridge.clock.position - (ridge.clock.shown ?? ridge.clock.position);

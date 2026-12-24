@@ -1,12 +1,4 @@
-import {
-  POINTS_PER_FRAME,
-  advanceRidge,
-  createRidge,
-  mountainEnvelope,
-  mountainVolume,
-  ridgeLag,
-  ridgeLevels,
-} from './ridge';
+import { POINTS_PER_FRAME, advanceRidge, createRidge, mountainEnvelope, mountainVolume, ridgeLevels } from './ridge';
 
 const frame = (level: number) => new Float32Array(96).fill(level);
 const history = (level: number, size = 128) => Array.from({ length: size }, () => frame(level));
@@ -84,30 +76,6 @@ it('gives the same ridge for the same sound however often it is drawn', () => {
     for (let draw = 0; draw < 3; draw++) advanceRidge(often, frames, true, 1 / 180);
   }
   expect(often.levels).toEqual(once.levels);
-  expect(often.clock.position).toBe(once.clock.position);
-});
-
-it('glides: the shown history trails the newest frame by a small, smoothly changing lag', () => {
-  const ridge = createRidge();
-  const frames = history(0.1);
-  advanceRidge(ridge, frames, true, 1 / 60);
-  const shown: number[] = [];
-  let next = 0;
-  for (let draw = 0; draw < 288; draw++) {
-    const time = draw / 144;
-    // Frames arrive at 60 Hz with jitter, out of step with a 144 Hz screen.
-    while (next <= time) {
-      push(frames, frame(0.2));
-      next += 1 / 60 + (((draw * 7919) % 13) - 6) / 3000;
-    }
-    advanceRidge(ridge, frames, true, 1 / 144);
-    expect(ridgeLag(ridge)).toBeGreaterThanOrEqual(0);
-    expect(ridgeLag(ridge)).toBeLessThan(6);
-    shown.push(ridge.clock.position - ridgeLag(ridge));
-  }
-  const steps = shown.slice(144).map((value, index) => value - shown[143 + index]);
-  expect(Math.min(...steps)).toBeGreaterThan(0.15);
-  expect(Math.max(...steps)).toBeLessThan(0.75);
 });
 
 it('freezes and sinks the ridge after a stop, then shows the new sound at once on restart', () => {
@@ -115,15 +83,11 @@ it('freezes and sinks the ridge after a stop, then shows the new sound at once o
   const frames = history(0.2);
   advanceRidge(ridge, frames, true, 1 / 60);
   expect(ridge.fade).toBe(1);
-  const levels = ridge.levels,
-    position = ridge.clock.position,
-    lag = ridgeLag(ridge);
+  const levels = ridge.levels;
   advanceRidge(ridge, history(0), false, 0.1);
   expect(ridge.fade).toBeGreaterThan(0.5);
   expect(ridge.fade).toBeLessThan(1);
   expect(ridge.levels).toBe(levels);
-  expect(ridge.clock.position).toBe(position);
-  expect(ridgeLag(ridge)).toBe(lag);
   for (let draw = 0; draw < 150; draw++) advanceRidge(ridge, history(0), false, 1 / 60);
   expect(ridge.fade).toBe(0);
   advanceRidge(ridge, history(0.3), true, 1 / 60);
@@ -135,7 +99,6 @@ it('stands still at the current level for reduced motion and ignores invalid fra
   const ridge = createRidge();
   const frames = [frame(0.3), ...history(0.05, 127)];
   advanceRidge(ridge, frames, true, 1 / 60, undefined, 60, true);
-  expect(ridgeLag(ridge)).toBe(0);
   expect(ridge.levels[0].every(value => value === ridge.levels[0][0])).toBe(true);
   const levels = ridge.levels;
   advanceRidge(ridge, history(0.3), true, NaN);

@@ -5,6 +5,8 @@ import './KidA.css';
 interface KidAProps {
   sampleProvider: SampleProvider;
   canvas: { width: number; height: number };
+  dynamicMountains?: boolean;
+  dynamicGround?: boolean;
   lineIndicator?: number;
   sampleContrast?: number;
   sampleThreshold?: number;
@@ -13,6 +15,8 @@ interface KidAProps {
 export const KidA = ({
   sampleProvider,
   canvas,
+  dynamicMountains = true,
+  dynamicGround = true,
   lineIndicator = 1,
   sampleContrast = 1,
   sampleThreshold = 0.2,
@@ -24,6 +28,8 @@ export const KidA = ({
           sampleProvider={sampleProvider}
           width={canvas.width}
           height={canvas.height}
+          dynamicMountains={dynamicMountains}
+          dynamicGround={dynamicGround}
           lineIndicator={lineIndicator}
           sampleContrast={sampleContrast}
           sampleThreshold={sampleThreshold}

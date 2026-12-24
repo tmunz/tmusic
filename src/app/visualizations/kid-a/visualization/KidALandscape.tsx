@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Channel, SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
 import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
@@ -6,16 +6,18 @@ import { clampLevel } from './terrain';
 import { landscapeShader } from './landscapeShader';
 import { MountainField } from './MountainField';
 import { DiagonalLines } from './DiagonalLines';
+import { ArtworkGround } from './ArtworkGround';
 import { BackgroundRange } from './BackgroundRange';
 import { createPanoramaMaterial, MountainMaterial } from './mountainMaterial';
 import { COVER_GROUND_END, coverVanishingPoint } from './perspective';
 import { PANORAMA } from './panorama';
-import { SampleClock, followSamples, hearFrames } from './sampleClock';
 
 interface KidALandscapeProps {
   sampleProvider: SampleProvider;
   width: number;
   height: number;
+  dynamicMountains: boolean;
+  dynamicGround: boolean;
   lineIndicator: number;
   sampleContrast: number;
   sampleThreshold: number;
@@ -30,6 +32,8 @@ export const KidALandscape = ({
   sampleProvider,
   width,
   height,
+  dynamicMountains,
+  dynamicGround,
   lineIndicator,
   sampleContrast,
   sampleThreshold,
@@ -38,9 +42,6 @@ export const KidALandscape = ({
   const [rightTexture, updateRightTexture] = useSampleProviderTexture(sampleProvider, rightSamples);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [material, setMaterial] = useState<MountainMaterial | null>(null);
-  // The ground's rows follow the same smoothly running sample position as the mountains.
-  const clock = useRef<SampleClock>({ position: 0 });
-  const lastFrame = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const image = new Image();
@@ -61,17 +62,14 @@ export const KidALandscape = ({
 
   const getUniforms = () => {
     // The shader gates inactive input to zero, independently of the indicator baseline.
-    const now = performance.now();
-    const delta = lastFrame.current === undefined ? 0 : (now - lastFrame.current) / 1000;
-    lastFrame.current = now;
     if (sampleProvider.active) {
       updateSampleTexture();
       if (sampleProvider.stereo) updateRightTexture();
-      hearFrames(clock.current, sampleProvider.samplesLeft);
-      followSamples(clock.current, delta, sampleProvider.rps * sampleProvider.sampleSize);
     }
-    const shown = clock.current.shown ?? clock.current.position;
-    const lag = sampleProvider.active ? clock.current.position - shown : 0;
+    // The ground's rows follow the samples' own clock, as the mountains do: the shown history trails the newest
+    // frame by less than one, so each frame glides in over its period.
+    const shown = sampleProvider.position();
+    const lag = sampleProvider.active ? sampleProvider.received - shown : 0;
     return {
       sampleData: { value: sampleTexture },
       rightSampleData: { value: rightTexture },
@@ -94,22 +92,28 @@ export const KidALandscape = ({
   return (
     <>
       <BackgroundRange width={width} height={height} reducedMotion={reducedMotion} />
-      <MountainField
-        sampleProvider={sampleProvider}
-        width={width}
-        height={height}
-        reducedMotion={reducedMotion}
-        material={material}
-      />
-      <div className="kid-a-interference" aria-hidden="true">
-        <ShaderImage
+      {dynamicMountains && (
+        <MountainField
+          sampleProvider={sampleProvider}
           width={width}
           height={height}
-          objectFit="fill"
-          getUniforms={getUniforms}
-          fragmentShader={landscapeShader}
+          reducedMotion={reducedMotion}
+          material={material}
         />
-      </div>
+      )}
+      {dynamicGround ? (
+        <div className="kid-a-interference" aria-hidden="true">
+          <ShaderImage
+            width={width}
+            height={height}
+            objectFit="fill"
+            getUniforms={getUniforms}
+            fragmentShader={landscapeShader}
+          />
+        </div>
+      ) : (
+        <ArtworkGround width={width} height={height} />
+      )}
       <DiagonalLines width={width} height={height} />
     </>
   );
