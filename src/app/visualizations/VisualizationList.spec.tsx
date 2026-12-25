@@ -12,7 +12,7 @@ const visualizations = [
 describe('VisualizationList', () => {
   const onSelect = jest.fn();
   const search = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } });
-  const names = () => screen.queryAllByRole('button').map(button => button.textContent);
+  const names = () => screen.queryAllByRole('listitem').map(item => item.textContent);
 
   beforeEach(() => {
     onSelect.mockClear();

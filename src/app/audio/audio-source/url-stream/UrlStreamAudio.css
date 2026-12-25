@@ -2,10 +2,6 @@
   display: flex;
   flex-direction: row;
 
-  .input {
-    padding-left: 1em;
-  }
-
   /* the address: shown while the pointer is on the control or left of it, where it is, and while it is edited */
   .text-input {
     opacity: 0;

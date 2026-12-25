@@ -3,7 +3,8 @@
 
   display: flex;
   flex-direction: column;
-  max-height: 100%;
+  /* the row on the opposite side stays free */
+  max-height: calc(100% - 56px);
   max-width: 100%;
   z-index: 2;
   pointer-events: none;
@@ -18,9 +19,9 @@
     overflow: hidden;
     opacity: 1;
     transform-origin: bottom;
-    transition: width var(--collapsible-menubar-item-transition-duration),
-      opacity var(--collapsible-menubar-item-transition-duration) ease-in-out,
-      content-visibility var(--collapsible-menubar-item-transition-duration) allow-discrete;
+    transition:
+      width var(--collapsible-menubar-item-transition-duration),
+      opacity var(--collapsible-menubar-item-transition-duration) ease-in-out;
     display: flex;
     flex-direction: column;
 
@@ -28,6 +29,10 @@
       width: 0 !important;
       opacity: 0;
       content-visibility: hidden;
+      transition:
+        width var(--collapsible-menubar-item-transition-duration),
+        opacity var(--collapsible-menubar-item-transition-duration) ease-in-out,
+        content-visibility var(--collapsible-menubar-item-transition-duration) allow-discrete;
     }
 
     .menu-item-content-wrapper {
@@ -35,6 +40,26 @@
       overflow-x: hidden;
       flex: 1;
       min-height: 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    }
+
+    /* as wide as measured, with or without a scrollbar: that one lies within the padding */
+    .menu-item-content-header,
+    .menu-item-content-body {
+      box-sizing: border-box;
+      width: var(--menu-item-content-width, auto);
+      max-width: 100vw;
+      padding: 1.5rem;
+    }
+
+    .menu-item-content-header {
+      flex-shrink: 0;
+      padding-bottom: 1rem;
+    }
+
+    .menu-item-content-header + .menu-item-content-wrapper > .menu-item-content-body {
+      padding-top: 0;
     }
   }
 }

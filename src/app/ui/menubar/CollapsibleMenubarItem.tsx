@@ -8,36 +8,43 @@ import { IconToggleButton } from '../icon-button/IconToggleButton';
 interface CollapsibleMenubarItemProps {
   icon: IconType;
   children: ReactNode;
+  /** stays in place while the children scroll */
+  header?: ReactNode;
   onActiveChange?: (isActive: boolean) => void;
 }
 
-export const CollapsibleMenubarItem = ({ children, icon: Icon, onActiveChange }: CollapsibleMenubarItemProps) => {
+export const CollapsibleMenubarItem = ({
+  children,
+  header,
+  icon: Icon,
+  onActiveChange,
+}: CollapsibleMenubarItemProps) => {
   const [active, setActive] = useState(false);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     onActiveChange?.(active);
   }, [active, onActiveChange]);
 
   useEffect(() => {
-    if (!contentRef.current || !wrapperRef.current) return;
+    if (!contentRef.current) return;
 
     const element = contentRef.current;
-    const wrapper = wrapperRef.current;
 
     if (active) {
       if (measuredWidth === null) {
+        element.style.removeProperty('--menu-item-content-width');
         element.style.width = 'auto';
         element.style.position = 'absolute';
         element.style.visibility = 'hidden';
 
-        const width = wrapper.scrollWidth;
+        const width = element.offsetWidth;
         setMeasuredWidth(width);
 
         element.style.position = '';
         element.style.visibility = '';
+        element.style.setProperty('--menu-item-content-width', `${width}px`);
         element.style.width = '0px';
 
         requestAnimationFrame(() => {
@@ -58,8 +65,9 @@ export const CollapsibleMenubarItem = ({ children, icon: Icon, onActiveChange }:
   return (
     <div className="collapsible-menubar-item">
       <div ref={contentRef} className={`menu-item-content ${active ? '' : 'menu-item-content-hidden'}`}>
-        <div ref={wrapperRef} className="menu-item-content-wrapper">
-          {children}
+        {header && <div className="menu-item-content-header">{header}</div>}
+        <div className="menu-item-content-wrapper">
+          <div className="menu-item-content-body">{children}</div>
         </div>
       </div>
       <IconToggleButton activeIcon={PiX} inactiveIcon={Icon} isActive={active} onClick={() => setActive(b => !b)} />
