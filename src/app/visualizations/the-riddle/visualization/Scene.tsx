@@ -50,7 +50,7 @@ export const Scene = ({ sampleProvider, width, height, volumeFactor = 0.5, strok
     }
 
     return {
-      time: { value: elapsed },
+      time: { value: elapsed() },
       aspectRatio: { value: (width as number) / (height as number) },
       volumeFactor: { value: volumeFactor },
       groundData: { value: groundTexture },

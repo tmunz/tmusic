@@ -1,38 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
-export function useElapsed(active: boolean): number {
-  const [elapsed, setElapsed] = useState(0);
+/**
+ * Seconds that passed while `active`, standing still in between. Returns a getter to call where the value is used
+ * (e.g. every frame in getUniforms): a state that changed every frame would re-render the component, and rebuild its
+ * shader material, 60 times a second.
+ */
+export function useElapsed(active: boolean): () => number {
   const lastStartRef = useRef<number | null>(active ? Date.now() : null);
   const frozenElapsedRef = useRef<number>(0);
 
   useEffect(() => {
-    let raf: number | undefined;
-
-    function update() {
-      if (active && lastStartRef.current !== null) {
-        const now = Date.now();
-        const newElapsed = frozenElapsedRef.current + (now - lastStartRef.current) / 1000;
-        setElapsed(newElapsed);
-        raf = requestAnimationFrame(update);
-      }
-    }
-
     if (active) {
       lastStartRef.current = Date.now();
-      raf = requestAnimationFrame(update);
-    } else {
-      if (lastStartRef.current !== null) {
-        const now = Date.now();
-        frozenElapsedRef.current += (now - lastStartRef.current) / 1000;
-        setElapsed(frozenElapsedRef.current);
-        lastStartRef.current = null;
-      }
+    } else if (lastStartRef.current !== null) {
+      frozenElapsedRef.current += (Date.now() - lastStartRef.current) / 1000;
+      lastStartRef.current = null;
     }
-
-    return () => {
-      if (raf !== undefined) cancelAnimationFrame(raf);
-    };
   }, [active]);
 
-  return elapsed;
+  return useCallback(
+    () => frozenElapsedRef.current + (lastStartRef.current !== null ? (Date.now() - lastStartRef.current) / 1000 : 0),
+    []
+  );
 }

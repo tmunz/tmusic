@@ -8,10 +8,10 @@ export interface ArcticMonkeysAMProps {
 }
 
 export const ArcticMonkeysAM = ({ sampleProvider, canvas, strokeWidth = 2.5 }: ArcticMonkeysAMProps) => {
-  const createWaveform = (channel: Channel, heigth: number) => (
+  const createWaveform = (channel: Channel, height: number) => (
     <WaveformScene
       width={canvas.width}
-      height={heigth}
+      height={height}
       sampleProvider={sampleProvider}
       channel={channel}
       strokeWidth={strokeWidth}
@@ -33,7 +33,7 @@ export const ArcticMonkeysAM = ({ sampleProvider, canvas, strokeWidth = 2.5 }: A
           {createWaveform(Channel.LEFT, canvas.height / 2)} {createWaveform(Channel.RIGHT, canvas.height / 2)}
         </>
       ) : (
-        createWaveform(Channel.MONO, canvas.width)
+        createWaveform(Channel.MONO, canvas.height)
       )}
     </div>
   );

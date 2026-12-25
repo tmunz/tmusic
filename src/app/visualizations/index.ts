@@ -33,6 +33,7 @@ import licensedToIll from './licensed-to-ill';
 import kidA from './kid-a';
 import horses from './horses';
 import nevermind from './nevermind';
+import wishYouWereHere from './wish-you-were-here';
 import custom from './custom';
 
 export default [
@@ -61,9 +62,10 @@ export default [
   vivaLaVida,
   santigold,
   velvetUnderground,
-  licensedToIll,
-  minorEarthMajorSky,
   fiveMilesOut,
+  minorEarthMajorSky,
+  licensedToIll,
+  wishYouWereHere,
   kidA,
   nevermind,
   theRiddle,
