@@ -8,6 +8,9 @@ const licensedToIll: Visualization = {
   id: 'licensed-to-ill',
   title: 'Licensed to Ill',
   artist: 'Beastie Boys',
+  year: 1986,
+  genre: 'Hip-Hop',
+  nationality: 'American',
   design: 'Steve Byram / World B. Omés',
   imgSrc: require('./licensed-to-ill.jpg'),
   description:

@@ -6,6 +6,9 @@ const karpatenhund: Visualization = {
   id: 'karpatenhund-3',
   title: '#3',
   artist: 'Karpatenhund',
+  year: 2007,
+  genre: 'Indie Rock',
+  nationality: 'German',
   design: 'Stefanie Schrank (Karpatenhund)',
   imgSrc: require('./karpatenhund_3.jpg'),
   description:

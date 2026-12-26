@@ -7,6 +7,9 @@ const dieMenschMaschine: Visualization = {
   id: 'die-mensch-maschine',
   title: 'Die Mensch-Maschine',
   artist: 'Kraftwerk',
+  year: 1978,
+  genre: 'Electronic',
+  nationality: 'German',
   design: 'Karl Klefisch',
   imgSrc: require('./die-mensch-maschine.png'),
   description:

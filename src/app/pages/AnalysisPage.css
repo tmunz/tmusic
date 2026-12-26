@@ -1,0 +1,146 @@
+.analysis-page {
+  box-sizing: border-box;
+  max-width: 1360px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 1.5rem 40px;
+  overflow-x: auto;
+  font-size: 15px;
+  text-align: left;
+  color: var(--color-text-secondary);
+  color-scheme: dark;
+
+  h1 {
+    margin: 0 0 2.5rem;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--color-text);
+  }
+
+  select {
+    padding: 0;
+    font: inherit;
+    line-height: 1.2;
+    color: var(--color-action);
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid;
+    cursor: pointer;
+    appearance: none;
+    field-sizing: content;
+
+    &:hover {
+      color: var(--color-action-hover);
+    }
+  }
+
+  option {
+    font-size: 1rem;
+    color: var(--color-text);
+    background-color: black;
+  }
+
+  table {
+    width: 100%;
+    min-width: 1200px;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0;
+    font-weight: inherit;
+  }
+
+  thead,
+  tfoot,
+  small {
+    font-size: 13px;
+    text-align: center;
+  }
+
+  thead {
+    td {
+      width: 230px;
+    }
+
+    th {
+      padding-bottom: 10px;
+      vertical-align: bottom;
+    }
+  }
+
+  tbody {
+    tr {
+      height: 48px;
+      border-top: 1px solid #262626;
+      border-bottom: 1px solid #262626;
+    }
+
+    th {
+      color: var(--color-text);
+
+      div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-right: 24px;
+      }
+
+      small {
+        color: var(--color-text-secondary);
+      }
+    }
+
+    td {
+      border-left: 1px solid #262626;
+    }
+
+    .analysis-empty th {
+      color: inherit;
+    }
+  }
+
+  tfoot td {
+    padding-top: 10px;
+  }
+
+  .analysis-covers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 2px;
+
+    img {
+      width: 28px;
+      height: 28px;
+      object-fit: cover;
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+
+  .analysis-years {
+    display: flex;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #474747;
+
+    div {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 2px;
+      padding-bottom: 2px;
+    }
+
+    span {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background-color: #e76624;
+    }
+  }
+}

@@ -9,6 +9,9 @@ const neverGonnaGiveYouUp: Visualization = {
   id: 'never-gonna-give-you-up',
   title: 'Never Gonna Give You Up',
   artist: 'Rick Astley',
+  year: 1987,
+  genre: 'Dance-Pop',
+  nationality: 'British',
   design: 'Simon West (Director)',
   imgSrc: require('./whenever-you-need-somebody.jpg'),
   description:

@@ -7,6 +7,9 @@ const theRiddle: Visualization = {
   id: 'the-riddle',
   title: "L'Amour Toujours",
   artist: "Gigi D'Agostino",
+  year: 1999,
+  genre: 'Italo Dance',
+  nationality: 'Italian',
   design: 'Ged Haney, Andreas Hykade',
   imgSrc: require('./the-riddle.png'),
   description:

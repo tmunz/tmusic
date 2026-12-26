@@ -6,6 +6,9 @@ const velvetUnderground: Visualization = {
   id: 'velvet-underground',
   title: 'The Velvet Underground & Nico',
   artist: 'The Velvet Underground & Nico',
+  year: 1967,
+  genre: 'Art Rock',
+  nationality: 'American',
   design: 'Andy Warhol',
   imgSrc: require('./velvet-underground.png'),
   description:

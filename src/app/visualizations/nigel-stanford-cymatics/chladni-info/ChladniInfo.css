@@ -1,0 +1,57 @@
+.chladni-info {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+
+  h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.5rem;
+  }
+
+  .chladni-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chladni-images {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin: 1rem 0;
+    flex-wrap: wrap;
+  }
+
+  .chladni-image-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 150px;
+    max-width: 200px;
+
+    img {
+      width: 100%;
+      height: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+  }
+
+  /* the images grow by their aspect ratio */
+  .chladni-images-same-height {
+    flex-wrap: nowrap;
+
+    .chladni-image-item {
+      min-width: 0;
+      max-width: none;
+    }
+  }
+
+  .image-caption {
+    font-size: 0.875rem;
+    font-style: italic;
+    text-align: center;
+    margin: 0;
+  }
+}

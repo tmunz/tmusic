@@ -7,6 +7,9 @@ const nevermind: Visualization = {
   id: 'nevermind',
   title: 'Nevermind',
   artist: 'Nirvana',
+  year: 1991,
+  genre: 'Grunge',
+  nationality: 'American',
   design: 'Robert Fisher, Kirk Weddle',
   imgSrc: require('./nevermind.jpg'),
   description:

@@ -7,6 +7,9 @@ const wishYouWereHere: Visualization = {
   id: 'wish-you-were-here',
   title: 'Wish You Were Here',
   artist: 'Pink Floyd',
+  year: 1975,
+  genre: 'Progressive Rock',
+  nationality: 'British',
   design: 'Hipgnosis',
   imgSrc: require('./wish-you-were-here.jpg'),
   description:

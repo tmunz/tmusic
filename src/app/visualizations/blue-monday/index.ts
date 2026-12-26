@@ -9,6 +9,9 @@ const blueMonday: Visualization = {
   id: 'blue-monday',
   title: 'Blue Monday',
   artist: 'New Order',
+  year: 1983,
+  genre: 'Synth-Pop',
+  nationality: 'British',
   design: 'Peter Saville (Factory Records)',
   imgSrc: require('./blue-monday.jpg'),
   description:

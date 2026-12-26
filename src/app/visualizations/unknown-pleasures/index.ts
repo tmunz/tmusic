@@ -7,6 +7,9 @@ const unknownPleasures: Visualization = {
   id: 'unknown-pleasures',
   title: 'Unknown Pleasures',
   artist: 'Joy Division',
+  year: 1979,
+  genre: 'Post-Punk',
+  nationality: 'British',
   design: 'Peter Saville (Factory Records)',
   imgSrc: require('./unknown-pleasures.png'),
   description:

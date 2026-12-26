@@ -3,14 +3,14 @@ import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
 
+const SIZE_RATIO = 0.8;
+
 export interface MusicForTheMassesProps {
   sampleProvider: SampleProvider;
   canvas: { width: number; height: number };
   intensity?: number;
 }
 
-const SIZE_RATIO = 0.8;
-// the part of the frequency bands, from the lowest on, that counts as the lows (the bands are equally wide)
 const LOWS = 0.03;
 
 // The level of the lows at each moment that is known, the latest first: of all the lowest bands together.

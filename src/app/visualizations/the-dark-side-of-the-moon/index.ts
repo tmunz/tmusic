@@ -8,6 +8,9 @@ const theDarkSideOfTheMoon: Visualization = {
   id: 'the-dark-side-of-the-moon',
   title: 'The Dark Side of the Moon',
   artist: 'Pink Floyd',
+  year: 1973,
+  genre: 'Progressive Rock',
+  nationality: 'British',
   design: 'Storm Thorgerson (Hipgnosis)',
   imgSrc: require('./the-dark-side-of-the-moon.png'),
   description:

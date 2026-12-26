@@ -1,6 +1,8 @@
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { CrossingScene } from './CrossingScene';
 
+const SIZE_RATIO = 0.9;
+
 export interface XXProps {
   sampleProvider: SampleProvider;
   canvas: { width: number; height: number };
@@ -18,12 +20,11 @@ export const XX = ({
   sectionWidth = 0.2,
   sectionLength = 0.8,
 }: XXProps) => {
-  const sizeRatio = 0.9;
   return (
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
       <CrossingScene
-        width={canvas.width * sizeRatio}
-        height={canvas.height * sizeRatio}
+        width={canvas.width * SIZE_RATIO}
+        height={canvas.height * SIZE_RATIO}
         sampleProvider={sampleProvider}
         numberOfSections={numberOfSections}
         offsetAngle={offsetAngle}

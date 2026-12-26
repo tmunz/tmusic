@@ -10,6 +10,9 @@ const enTuCalle: Visualization = {
   id: 'en-tu-calle',
   title: 'En tu calle',
   artist: 'Los Flechazos',
+  year: 1996,
+  genre: 'Mod Revival',
+  nationality: 'Spanish',
   design: 'Mondrian-inspired',
   imgSrc: require('./en-tu-calle.jpg'),
   description:

@@ -7,6 +7,9 @@ const crossingTheRubicon: Visualization = {
   id: 'crossing-the-rubicon',
   title: 'Crossing the Rubicon',
   artist: 'The Sounds',
+  year: 2009,
+  genre: 'New Wave',
+  nationality: 'Swedish',
   design: 'Celine Oberle',
   imgSrc: require('./crossing-the-rubicon.jpg'),
   description:

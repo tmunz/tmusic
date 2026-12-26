@@ -7,6 +7,9 @@ const chvrchesEveryOpenEye: Visualization = {
   id: 'chvrches-every-eye-open',
   title: 'Every Open Eye',
   artist: 'CHVRCHES',
+  year: 2015,
+  genre: 'Synth-Pop',
+  nationality: 'British',
   design: 'Amy Burrows',
   imgSrc: require('./chvrches-every-open-eye.jpg'),
   description:

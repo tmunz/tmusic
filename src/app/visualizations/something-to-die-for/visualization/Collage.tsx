@@ -19,14 +19,13 @@ import { BLACK, COLORS, GROUND, PIECES } from './pieces';
 import { advanceShot, createShot, getHole, HOLE } from './shot';
 import { createSpray, DROP_COUNT, getDrops } from './spray';
 
-// the fields take that share of the canvas at most: the rest is room for them to move
 const SIZE_RATIO = 0.8;
+
 const Z = new Vector3(0, 0, 1);
 
 const pointsOf = (corners: number[]) =>
   Array.from({ length: corners.length / 2 }, (_, i) => new Vector2(corners[2 * i], corners[2 * i + 1]));
 
-// the box around all fields: its left, top, right and bottom
 const BOX = PIECES.reduce(
   (box, piece) =>
     pointsOf(piece.outline).reduce(
@@ -51,7 +50,7 @@ const CollageScene = ({ sampleProvider, intensity }: SceneProps) => {
   const pieces = useRef<Group>(null);
   const drops = useRef<InstancedMesh>(null);
   const hole = useRef<Mesh>(null);
-  const scale = SIZE_RATIO * Math.min(size.width / (BOX[2] - BOX[0]), size.height / (BOX[3] - BOX[1]));
+  const scale = Math.min(size.width / (BOX[2] - BOX[0]), size.height / (BOX[3] - BOX[1])) * SIZE_RATIO;
 
   const moving = useMemo(() => getMoving(PIECES), []);
   const motion = useMemo(() => createMotion(moving), [moving]);

@@ -7,6 +7,9 @@ const oscilloscope: Visualization = {
   id: 'oscilloscope',
   title: 'Oscilloscope Music',
   artist: 'Jerobeam Fenderson',
+  year: 2016,
+  genre: 'Electronic',
+  nationality: 'Austrian',
   design: 'Jerobeam Fenderson',
   imgSrc: require('./oscilloscope-music.jpg'),
   description:

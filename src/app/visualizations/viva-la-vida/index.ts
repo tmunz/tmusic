@@ -10,6 +10,9 @@ const vivaLaVida: Visualization = {
   id: 'viva-la-vida',
   title: 'Viva la Vida',
   artist: 'Coldplay',
+  year: 2008,
+  genre: 'Pop Rock',
+  nationality: 'British',
   design: 'Coldplay & Eugène Delacroix',
   imgSrc: require('./viva-la-vida.jpg'),
   description:

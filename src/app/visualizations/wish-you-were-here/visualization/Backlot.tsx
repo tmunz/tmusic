@@ -261,11 +261,14 @@ export const Backlot = ({ sampleProvider, width, height, intensity = 1 }: Backlo
           vec2 n = vec2(fbm(q), fbm(q + vec2(5.2, 1.3))) - .5;
           float lift = .55 * vigour * t * smoothstep(0., base + .25, from);
           vec2 src = vec2(p.x - n.x * 16. * lift, box.w - (from - lift * (1. + .6 * n.y)) * h);
-          if (src.x < box.x || src.x > box.z || src.y < box.y || src.y > box.w + 1.) return vec4(0.);
+          if (src.x < box.x - 4. || src.x > box.z + 4. || src.y < box.y - 4. || src.y > box.w + 1.) return vec4(0.);
           vec4 c = texture2D(flames, vec2(src.x, PHOTO.y - src.y) / PHOTO);
+          // the photographed flame fades out softly towards the edges of its box instead of being cut off there
+          c.a *= smoothstep(0., 4., src.x - box.x) * smoothstep(0., 4., box.z - src.x) * smoothstep(0., 4., src.y - box.y);
           float tip = max(from - base, 0.) / max(1. - base, .05);
           float burnout = .55 * tip + .6 * t * smoothstep(base, 1., from);
-          c.a *= smoothstep(0., .2, fbm(q * 2. + vec2(9.1, 2.7)) + .85 - burnout);
+          // the tips thin out into translucent wisps instead of breaking off in pieces
+          c.a *= smoothstep(-.1, .35, fbm(q * 2. + vec2(9.1, 2.7)) + .85 - burnout);
           return c;
         }
 
@@ -305,7 +308,9 @@ export const Backlot = ({ sampleProvider, width, height, intensity = 1 }: Backlo
           float aa = a.a * wa, ab = b.a * wb;
           float alpha = 1. - (1. - aa) * (1. - ab);
           vec3 rgb = (a.rgb * aa + b.rgb * ab) / max(aa + ab, 1e-4);
-          return vec4(min(rgb * (.8 + .7 * gain * v), 1.), alpha * smoothstep(.02, .25, grow));
+          // where the fire is dense it burns hotter, towards yellowish white, as in the photo's flame cores
+          rgb = mix(rgb * (.8 + .7 * gain * v), vec3(1., .84, .45), .3 * alpha * alpha * alpha * (1. - smoothstep(base * .6, base + .2, from)));
+          return vec4(min(rgb, 1.), alpha * smoothstep(.02, .25, grow));
         }
 
         // the light a flame throws: warm, round its middle (blown along with it), as large and bright as it burns now
@@ -336,8 +341,11 @@ export const Backlot = ({ sampleProvider, width, height, intensity = 1 }: Backlo
           color += (1. - color) * vec3(1., .55, .2) * min(light, 1.) * .22 * music;
 
           for (int i = 0; i < FLAMES; i++) {
+            // fire is light: it covers what is behind it only partly and adds its own light on top
             vec4 c = flame(p, i);
-            color = mix(color, c.rgb, c.a * music);
+            float a = c.a * music;
+            color = mix(color, c.rgb, .88 * a);
+            color += c.rgb * .15 * a * (1. - color);
           }
           gl_FragColor = vec4(color, 1.);
         }`}

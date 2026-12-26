@@ -7,6 +7,9 @@ const musicForTheMasses: Visualization = {
   id: 'music-for-the-masses',
   title: 'Music for the Masses',
   artist: 'Depeche Mode',
+  year: 1987,
+  genre: 'Synth-Pop',
+  nationality: 'British',
   design: 'Martyn Atkins, David Jones, Mark Higenbottam',
   imgSrc: require('./music-for-the-masses.jpg'),
   description:

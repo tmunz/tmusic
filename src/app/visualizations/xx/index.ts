@@ -7,6 +7,9 @@ const xx: Visualization = {
   id: 'xx',
   title: 'XX',
   artist: 'The XX',
+  year: 2009,
+  genre: 'Indie Pop',
+  nationality: 'British',
   design: 'Phil Lee',
   imgSrc: require('./xx.png'),
   description:

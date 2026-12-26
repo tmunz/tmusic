@@ -1,7 +1,16 @@
 import { useRef, useMemo, useEffect, useState, CSSProperties } from 'react';
 import { Canvas, RootState, useFrame, useThree } from '@react-three/fiber';
 import { OrthographicCamera } from '@react-three/drei';
-import { IUniform, Mesh, NearestFilter, LinearFilter, Texture, TextureLoader, ShaderMaterial } from 'three';
+import {
+  IUniform,
+  Mesh,
+  NearestFilter,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Texture,
+  TextureLoader,
+  ShaderMaterial,
+} from 'three';
 
 export type ObjectFit = 'contain' | 'cover' | 'fill';
 
@@ -38,6 +47,8 @@ export interface ShaderImageThreeProps {
   getUniforms?: (rootState: RootState) => Record<string, IUniform>;
   style?: CSSProperties;
   imageFilter?: typeof NearestFilter | typeof LinearFilter;
+  /** Gives the images smaller versions of themselves, for shaders that draw them much smaller than they are. */
+  mipmaps?: boolean;
 }
 
 export function getScale(
@@ -72,6 +83,7 @@ export const ShaderImageThreePlane = ({
   objectFit = 'cover',
   getUniforms = () => ({}),
   imageFilter = LinearFilter,
+  mipmaps = false,
 }: ShaderImageThreeProps) => {
   const ref = useRef<Mesh>(null);
   const materialRef = useRef<ShaderMaterial>(null);
@@ -108,7 +120,7 @@ export const ShaderImageThreePlane = ({
       const texture = textures[id];
       if (texture?.loaded && texture.data) {
         texture.data.magFilter = imageFilter;
-        texture.data.minFilter = imageFilter;
+        texture.data.minFilter = mipmaps ? LinearMipmapLinearFilter : imageFilter;
         return { ...agg, [id]: { value: texture.data } };
       } else {
         return agg;

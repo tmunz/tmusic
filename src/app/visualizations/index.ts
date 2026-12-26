@@ -34,6 +34,15 @@ import kidA from './kid-a';
 import horses from './horses';
 import nevermind from './nevermind';
 import wishYouWereHere from './wish-you-were-here';
+import equinoxe from './equinoxe';
+import theStoneRoses from './the-stone-roses';
+import tameImpalaInnerspeaker from './tame-impala-innerspeaker';
+import upstairsAtErics from './upstairs-at-erics';
+import nigelStanfordCymatics from './nigel-stanford-cymatics';
+import everyCountrysSun from './every-countrys-sun';
+import moaninInTheMoonlight from './moanin-in-the-moonlight';
+import britishSteel from './british-steel';
+import paranoid from './paranoid';
 import custom from './custom';
 
 export default [
@@ -49,27 +58,36 @@ export default [
   violator,
   karpatenhund,
   chvrchesEveryEyeOpen,
+  equinoxe,
   crises,
+  moaninInTheMoonlight,
   pushTheSkyAway,
   horses,
   crossingTheRubicon,
   somethingToDieFor,
   novoPiano,
   abbeyRoad,
+  tameImpalaInnerspeaker,
   neverGonnaGiveYouUp,
   musicForTheMasses,
+  everyCountrysSun,
   enTuCalle,
+  theStoneRoses,
   vivaLaVida,
   santigold,
   velvetUnderground,
+  upstairsAtErics,
   fiveMilesOut,
   minorEarthMajorSky,
   licensedToIll,
+  paranoid,
   wishYouWereHere,
   kidA,
+  britishSteel,
   nevermind,
   theRiddle,
   oscilloscope,
+  nigelStanfordCymatics,
   arcticMonkeysAM,
   parallelLines,
   tameImpalaCurrents,
@@ -79,7 +97,6 @@ export default [
 // Pixies – Surfer Rosa
 // Rage Against the Machine – Rage Against the Machine
 // Brockdorff Klang Labor
-// Mogwai - Every Country's Sun
 // Kite - VI
 // Keane - Under the Iron Sea
 // The Strokes - Is This It

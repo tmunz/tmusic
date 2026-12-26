@@ -8,6 +8,9 @@ const somethingToDieFor: Visualization = {
   id: 'something-to-die-for',
   title: 'Something to Die For',
   artist: 'The Sounds',
+  year: 2011,
+  genre: 'New Wave',
+  nationality: 'Swedish',
   design: 'Pauken und Trompeten',
   imgSrc: require('./something-to-die-for.jpg'),
   description:

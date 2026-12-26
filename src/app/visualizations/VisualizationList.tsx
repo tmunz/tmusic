@@ -1,6 +1,7 @@
 import './VisualizationList.css';
 import { KeyboardEvent, useState } from 'react';
-import { PiListMagnifyingGlass } from 'react-icons/pi';
+import { PiChartBar, PiListMagnifyingGlass } from 'react-icons/pi';
+import { Link } from 'react-router-dom';
 import { Visualization } from './Visualization';
 import { CoverItem } from '../ui/cover-item/CoverItem';
 import { Input } from '../ui/input/TextInput';
@@ -23,8 +24,8 @@ export const VisualizationList = ({ visualizations, selectedId, onSelect, onActi
   const [query, setQuery] = useState('');
 
   const words = normalize(query).split(/\s+/).filter(Boolean);
-  const found = visualizations.filter(({ id, title, artist }) => {
-    const text = normalize(`${title} ${artist} ${id}`);
+  const found = visualizations.filter(({ id, title, artist, year }) => {
+    const text = normalize(`${title} ${artist} ${year ?? ''} ${id}`);
     return words.every(word => text.includes(word));
   });
 
@@ -51,12 +52,12 @@ export const VisualizationList = ({ visualizations, selectedId, onSelect, onActi
       <div className="visualization-list">
         {found.length > 0 ? (
           <ul>
-            {found.map(({ id, title, artist, imgSrc }) => (
+            {found.map(({ id, title, artist, year, imgSrc }) => (
               <CoverItem
                 key={id}
                 imgSrc={imgSrc}
                 name={title}
-                details={artist}
+                details={year ? `${artist} · ${year}` : artist}
                 isActive={id === selectedId}
                 onClick={() => onSelect(id)}
               />
@@ -65,6 +66,10 @@ export const VisualizationList = ({ visualizations, selectedId, onSelect, onActi
         ) : (
           <p>Nothing found.</p>
         )}
+        <Link className="visualization-list-analysis" to="/_/analysis" target="_blank" rel="noreferrer">
+          <PiChartBar />
+          Analysis
+        </Link>
       </div>
     </CollapsibleMenubarItem>
   );

@@ -1,6 +1,9 @@
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { Backlot } from './Backlot';
 
+// the photo with a tenth of the screen left white around it
+const SIZE_RATIO = 0.9;
+
 export interface WishYouWereHereProps {
   sampleProvider: SampleProvider;
   canvas: { width: number; height: number };
@@ -8,15 +11,13 @@ export interface WishYouWereHereProps {
 }
 
 export const WishYouWereHere = ({ sampleProvider, canvas, intensity = 1 }: WishYouWereHereProps) => {
-  // the photo with a tenth of the screen left white around it
-  const sizeRatio = 0.9;
   return (
     <div
-      style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', background: '#fff' }}
+      style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}
     >
       <Backlot
-        width={canvas.width * sizeRatio}
-        height={canvas.height * sizeRatio}
+        width={canvas.width * SIZE_RATIO}
+        height={canvas.height * SIZE_RATIO}
         sampleProvider={sampleProvider}
         intensity={intensity}
       />

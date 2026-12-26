@@ -7,6 +7,9 @@ export interface Visualization {
   id: string;
   title: string;
   artist: string;
+  year?: number;
+  genre?: string;
+  nationality?: string;
   design?: string;
   imgSrc: string;
   description: ReactNode;

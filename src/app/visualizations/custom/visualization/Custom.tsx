@@ -9,6 +9,8 @@ import { CoverUpload } from './CoverUpload';
 import { useCustomCover } from './CustomCoverStore';
 import { isLightColor, Rgb, toCssColor, useMainColor } from './mainColor';
 
+const SIZE_RATIO = 0.8;
+
 export const BACKGROUNDS = ['main-color', 'black', 'grey', 'white'] as const;
 export type Background = (typeof BACKGROUNDS)[number];
 
@@ -17,8 +19,6 @@ const BACKGROUND_COLORS: Record<Exclude<Background, 'main-color'>, Rgb> = {
   grey: [0x88, 0x88, 0x88],
   white: [0xee, 0xee, 0xee],
 };
-
-const SIZE_RATIO = 0.8;
 
 export interface CustomProps {
   sampleProvider: SampleProvider;

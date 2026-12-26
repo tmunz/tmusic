@@ -6,6 +6,9 @@ const violator: Visualization = {
   id: 'violator',
   title: 'Violator',
   artist: 'Depeche Mode',
+  year: 1990,
+  genre: 'Synth-Pop',
+  nationality: 'British',
   design: 'Anton Corbijn',
   imgSrc: require('./violator.jpg'),
   description:

@@ -1,12 +1,19 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { VisualizationList } from './VisualizationList';
 import { Visualization } from './Visualization';
 
 const visualizations = [
   { id: 'novo-piano', title: 'Novö Piano', artist: 'Maxence Cyrin', imgSrc: 'novo.jpg' },
-  { id: 'violator', title: 'Violator', artist: 'Depeche Mode', imgSrc: 'violator.jpg' },
-  { id: 'music-for-the-masses', title: 'Music for the Masses', artist: 'Depeche Mode', imgSrc: 'masses.jpg' },
+  { id: 'violator', title: 'Violator', artist: 'Depeche Mode', year: 1990, imgSrc: 'violator.jpg' },
+  {
+    id: 'music-for-the-masses',
+    title: 'Music for the Masses',
+    artist: 'Depeche Mode',
+    year: 1987,
+    imgSrc: 'masses.jpg',
+  },
 ] as Visualization[];
 
 describe('VisualizationList', () => {
@@ -16,11 +23,19 @@ describe('VisualizationList', () => {
 
   beforeEach(() => {
     onSelect.mockClear();
-    render(<VisualizationList visualizations={visualizations} selectedId="violator" onSelect={onSelect} />);
+    render(
+      <MemoryRouter>
+        <VisualizationList visualizations={visualizations} selectedId="violator" onSelect={onSelect} />
+      </MemoryRouter>
+    );
   });
 
-  it('lists all covers with title, artist and image, and hands over what is chosen', () => {
-    expect(names()).toEqual(['Novö PianoMaxence Cyrin', 'ViolatorDepeche Mode', 'Music for the MassesDepeche Mode']);
+  it('lists all covers with title, artist, year and image, and hands over what is chosen', () => {
+    expect(names()).toEqual([
+      'Novö PianoMaxence Cyrin',
+      'ViolatorDepeche Mode · 1990',
+      'Music for the MassesDepeche Mode · 1987',
+    ]);
     const violator = screen.getByRole('button', { name: /Violator/ });
     expect(violator).toHaveAttribute('aria-pressed', 'true');
     expect(violator.querySelector('img')).toHaveAttribute('src', 'violator.jpg');
@@ -29,16 +44,26 @@ describe('VisualizationList', () => {
     expect(onSelect).toHaveBeenCalledWith('novo-piano');
   });
 
-  it('finds by title and artist, in any order, case and without accents', () => {
+  it('finds by title, artist and year, in any order, case and without accents', () => {
     search('depeche');
     expect(names()).toHaveLength(2);
     search('MODE masses');
-    expect(names()).toEqual(['Music for the MassesDepeche Mode']);
+    expect(names()).toEqual(['Music for the MassesDepeche Mode · 1987']);
+    search('depeche 1990');
+    expect(names()).toEqual(['ViolatorDepeche Mode · 1990']);
     search('novo');
     expect(names()).toEqual(['Novö PianoMaxence Cyrin']);
     search('xyz');
     expect(names()).toEqual([]);
     expect(screen.getByText('Nothing found.')).toBeInTheDocument();
+  });
+
+  it('links to the analysis of the collection at the end of the list', () => {
+    const link = screen.getByRole('link', { name: /Analysis/ });
+    expect(link).toHaveAttribute('href', '/_/analysis');
+    expect(link).toHaveAttribute('target', '_blank');
+    search('xyz');
+    expect(screen.getByRole('link', { name: /Analysis/ })).toBeInTheDocument();
   });
 
   it('keeps what is typed from the visualizations', () => {

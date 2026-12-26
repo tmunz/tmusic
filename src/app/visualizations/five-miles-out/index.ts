@@ -9,6 +9,9 @@ const fiveMilesOut: Visualization = {
   id: 'five-miles-out',
   title: 'Five Miles Out',
   artist: 'Mike Oldfield',
+  year: 1982,
+  genre: 'Progressive Rock',
+  nationality: 'British',
   design: 'Gerald Coulson',
   imgSrc: require('./five-miles-out.jpg'),
   description:

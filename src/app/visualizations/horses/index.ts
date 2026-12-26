@@ -7,6 +7,9 @@ const horses: Visualization = {
   id: 'horses',
   title: 'Horses',
   artist: 'Patti Smith',
+  year: 1975,
+  genre: 'Punk Rock',
+  nationality: 'American',
   design: 'Robert Mapplethorpe, Bob Heimall',
   imgSrc: require('./horses.jpg'),
   description:

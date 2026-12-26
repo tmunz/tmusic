@@ -7,6 +7,9 @@ const minorEarthMajorSky: Visualization = {
   id: 'minor-earth-major-sky',
   title: 'Minor Earth Major Sky',
   artist: 'A-ha',
+  year: 2000,
+  genre: 'Pop Rock',
+  nationality: 'Norwegian',
   design: 'Kjetil Try, Magne Furuholmen',
   imgSrc: require('./minor-earth-major-sky.jpg'),
   description:

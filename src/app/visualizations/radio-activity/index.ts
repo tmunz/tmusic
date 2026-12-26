@@ -7,6 +7,9 @@ const radioActivity: Visualization = {
   id: 'radio-activity',
   title: 'Radio Activity',
   artist: 'Kraftwerk',
+  year: 1975,
+  genre: 'Electronic',
+  nationality: 'German',
   design: 'Emil Schult (Kraftwerk)',
   imgSrc: require('./radio-activity.jpg'),
   description:

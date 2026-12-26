@@ -7,6 +7,9 @@ const computerwelt: Visualization = {
   id: 'computerwelt',
   title: 'Computerwelt',
   artist: 'Kraftwerk',
+  year: 1981,
+  genre: 'Electronic',
+  nationality: 'German',
   design: 'Emil Schult (Kraftwerk)',
   imgSrc: require('./computerwelt.jpg'),
   description:

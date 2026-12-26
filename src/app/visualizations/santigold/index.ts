@@ -6,6 +6,9 @@ const santigold: Visualization = {
   id: 'santigold',
   title: 'Santigold',
   artist: 'Santigold',
+  year: 2008,
+  genre: 'Indie Rock',
+  nationality: 'American',
   design: 'Isabelle Lumpkin',
   imgSrc: require('./santigold.jpg'),
   description:

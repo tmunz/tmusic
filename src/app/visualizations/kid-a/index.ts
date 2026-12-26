@@ -9,6 +9,9 @@ const kidA: Visualization = {
   id: 'kid-a',
   title: 'Kid A',
   artist: 'Radiohead',
+  year: 2000,
+  genre: 'Alternative Rock',
+  nationality: 'British',
   design: 'Stanley Donwood / Thom Yorke',
   imgSrc: require('./kid-a.jpg'),
   description:

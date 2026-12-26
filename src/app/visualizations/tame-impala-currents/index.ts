@@ -7,6 +7,9 @@ const tameImpalaCurrents: Visualization = {
   id: 'tame-impala-currents',
   title: 'Currents',
   artist: 'Tame Impala',
+  year: 2015,
+  genre: 'Neo-Psychedelia',
+  nationality: 'Australian',
   design: 'Robert Beatty',
   imgSrc: require('./tame-impala-currents.jpg'),
   description:

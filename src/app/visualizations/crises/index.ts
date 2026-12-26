@@ -6,6 +6,9 @@ const crises: Visualization = {
   id: 'crises',
   title: 'Crises',
   artist: 'Mike Oldfield',
+  year: 1983,
+  genre: 'Progressive Rock',
+  nationality: 'British',
   design: 'Terry Ilott',
   imgSrc: require('./crises.jpg'),
   description:

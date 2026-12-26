@@ -8,6 +8,9 @@ const tron: Visualization = {
   id: 'tron',
   title: 'TRON',
   artist: 'Daft Punk',
+  year: 2010,
+  genre: 'Electronic',
+  nationality: 'French',
   design: 'Disney',
   imgSrc: require('./tron-legacy.png'),
   description:

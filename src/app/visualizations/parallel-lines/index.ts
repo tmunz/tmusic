@@ -6,6 +6,9 @@ const parallelLines: Visualization = {
   id: 'parallel-lines',
   title: 'Parallel Lines',
   artist: 'Blondie',
+  year: 1978,
+  genre: 'New Wave',
+  nationality: 'American',
   design: 'Edo Bertoglio',
   imgSrc: require('./parallel-lines.jpg'),
   description:

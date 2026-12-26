@@ -7,6 +7,9 @@ const abbeyRoad: Visualization = {
   id: 'abbey-road',
   title: 'Abbey Road',
   artist: 'The Beatles',
+  year: 1969,
+  genre: 'Pop Rock',
+  nationality: 'British',
   design: 'Iain Macmillan',
   imgSrc: require('./abbey-road.jpg'),
   description:

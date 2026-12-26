@@ -7,6 +7,9 @@ const pushTheSkyAway: Visualization = {
   id: 'push-the-sky-away',
   title: 'Push the Sky Away',
   artist: 'Nick Cave & The Bad Seeds',
+  year: 2013,
+  genre: 'Alternative Rock',
+  nationality: 'Australian',
   design: 'Tom Hingston',
   imgSrc: require('./push-the-sky-away.jpg'),
   description:

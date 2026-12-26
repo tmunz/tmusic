@@ -7,6 +7,9 @@ const arcticMonkeysAM: Visualization = {
   id: 'arctic-monkeys-am',
   title: 'AM',
   artist: 'Arctic Monkeys',
+  year: 2013,
+  genre: 'Indie Rock',
+  nationality: 'British',
   design: 'Alex Turner / Matthew Cooper',
   imgSrc: require('./arctic-monkeys-am.jpg'),
   description:

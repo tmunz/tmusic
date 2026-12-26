@@ -19,6 +19,8 @@ export const VisualizationInfo = ({ visualization, extended = true }: Visualizat
           <h3>
             <label>Artist</label>
             <span>{visualization.artist}</span>
+            <label>Year</label>
+            <span>{visualization.year ?? '-'}</span>
             <label>Design</label>
             <span>{visualization.design}</span>
           </h3>

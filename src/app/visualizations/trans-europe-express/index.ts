@@ -6,6 +6,9 @@ const transEuropeExpress: Visualization = {
   id: 'trans-europe-express',
   title: 'Trans Europe Express',
   artist: 'Kraftwerk',
+  year: 1977,
+  genre: 'Electronic',
+  nationality: 'German',
   design: 'Emil Schult (Kraftwerk)',
   imgSrc: require('./trans-europe-express.jpg'),
   description:
