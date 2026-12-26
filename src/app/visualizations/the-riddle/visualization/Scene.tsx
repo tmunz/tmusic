@@ -71,7 +71,7 @@ export const Scene = ({ sampleProvider, width, height, volumeFactor = 0.5, strok
       height={height}
       getUniforms={getUniforms}
       fragmentShader={`
-        precision mediump float;
+        precision highp float;
         varying vec2 vUv;
         uniform float time;
         uniform float aspectRatio;

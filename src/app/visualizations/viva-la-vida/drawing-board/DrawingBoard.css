@@ -14,4 +14,12 @@
   justify-content: center;
   align-items: center;
   overflow: hidden;
+
+  .canvas-container {
+    min-width: 0;
+  }
+
+  canvas {
+    max-width: 100%;
+  }
 }

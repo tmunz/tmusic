@@ -1,4 +1,5 @@
 import './ChladniInfo.css';
+import { Button } from '../../../ui/button/Button';
 
 const IMAGES = {
   chladni: require('./assets/chladni.jpg'),
@@ -74,6 +75,12 @@ export const ChladniInfo = () => {
               <p className="image-caption">{tone} Hz</p>
             </div>
           ))}
+        </div>
+
+        <div className="chladni-action">
+          <Button onClick={() => window.open('https://tmunz.github.io/chladni/', '_blank', 'noopener,noreferrer')}>
+            Create Your Own Chladni Figures
+          </Button>
         </div>
       </div>
     </div>

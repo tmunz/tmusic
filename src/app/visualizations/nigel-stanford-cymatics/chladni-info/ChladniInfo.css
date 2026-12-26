@@ -54,4 +54,10 @@
     text-align: center;
     margin: 0;
   }
+
+  .chladni-action {
+    display: flex;
+    justify-content: center;
+    margin-top: 2rem;
+  }
 }

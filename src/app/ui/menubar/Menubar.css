@@ -28,6 +28,20 @@
 
     .collapsible-menubar-item {
       flex-direction: column-reverse;
+
+      @media (max-width: 768px) {
+        .menu-item-content {
+          top: 56px;
+          bottom: auto;
+        }
+      }
+    }
+  }
+
+  /* there an open drawer lies above the controls of the other menubar */
+  @media (max-width: 768px) {
+    &:has(.collapsible-menubar-item > .icon-toggle-active) {
+      z-index: 1001;
     }
   }
 

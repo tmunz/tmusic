@@ -62,4 +62,31 @@
       padding-top: 0;
     }
   }
+
+  /* a small screen has no room beside a drawer: it takes the whole width, and the buttons stay where they are */
+  @media (max-width: 768px) {
+    .menu-item-content {
+      position: absolute;
+      left: 0;
+      bottom: 56px;
+      width: 100%;
+      max-height: calc(100% - 2 * 56px);
+
+      .menu-item-content-header,
+      .menu-item-content-body {
+        width: 100vw;
+      }
+
+      .menu-item-content-body > * {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      h2 {
+        text-align: start;
+      }
+    }
+  }
 }

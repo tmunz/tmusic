@@ -1,6 +1,8 @@
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { Crossing } from './Crossing';
 
+const SIZE_RATIO = 0.8;
+
 export interface AbbeyRoadProps {
   sampleProvider: SampleProvider;
   canvas: { width: number; height: number };
@@ -20,7 +22,7 @@ export const AbbeyRoad = ({
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
       <Crossing
         width={canvas.width}
-        height={canvas.height * 0.8}
+        height={Math.min(canvas.width, canvas.height) * SIZE_RATIO}
         sampleProvider={sampleProvider}
         direction={direction}
         intensity={intensity}

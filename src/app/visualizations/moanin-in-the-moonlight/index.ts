@@ -16,7 +16,7 @@ const moaninInTheMoonlight: Visualization = {
   component: MoaninInTheMoonlight,
   color: '#dcd7b8',
   settings: {
-    samples: new SpectrumAnalyzerConfig({ frequencyBands: 32, sampleSize: 64 }).settings(),
+    samples: new SpectrumAnalyzerConfig({ frequencyBands: 160, sampleSize: 64 }).settings(),
     visualization: {
       intensity: {
         id: 'intensity',

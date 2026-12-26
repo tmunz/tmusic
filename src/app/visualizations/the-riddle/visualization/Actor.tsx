@@ -59,7 +59,8 @@ export const drawActor = `
 
   vec4 blendOver(vec4 top, vec4 bottom) {
     float outAlpha = top.a + bottom.a * (1.0 - top.a);
-    vec3 outColor = (top.rgb * top.a + bottom.rgb * bottom.a * (1.0 - top.a)) / (outAlpha + 1e-6);
+    if (outAlpha <= 0.0) return vec4(0.0);
+    vec3 outColor = (top.rgb * top.a + bottom.rgb * bottom.a * (1.0 - top.a)) / outAlpha;
     return vec4(outColor, outAlpha);
   }
 
@@ -67,7 +68,7 @@ export const drawActor = `
     float fill = step(obj, 0.0);
     current = blendOver(fillColor * fill, current);
     if (obj >= 0.0) {
-      float border = smoothstep(borderThickness, borderThickness - 0.002, abs(obj));
+      float border = 1.0 - smoothstep(borderThickness - 0.002, borderThickness, abs(obj));
       float maskedBorder = border * mask;
       current = blendOver(vec4(borderColor.rgb, maskedBorder), current);
     }
@@ -165,7 +166,7 @@ export const drawActor = `
     float baseWidth = 0.003;
     float tipWidth = 0.002;
     float width = mix(baseWidth, tipWidth, t);
-    return smoothstep(width, width * 0.7, hairDist);
+    return 1.0 - smoothstep(width * 0.7, width, hairDist);
   }
 
   vec4 drawActor(

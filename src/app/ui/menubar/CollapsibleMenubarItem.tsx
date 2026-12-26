@@ -4,6 +4,7 @@ import { IconType } from 'react-icons';
 import { PiX } from 'react-icons/pi';
 import { COLLAPSIBLE_MENUBAR_ITEM_TRANSITION_DURATION_MS } from './MenubarConstants';
 import { IconToggleButton } from '../icon-button/IconToggleButton';
+import { useSmallScreen } from '../../utils/useSmallScreen';
 
 interface CollapsibleMenubarItemProps {
   icon: IconType;
@@ -12,6 +13,9 @@ interface CollapsibleMenubarItemProps {
   header?: ReactNode;
   onActiveChange?: (isActive: boolean) => void;
 }
+
+/** On a small screen a drawer takes the whole width, so only one is open at a time: closes that one. */
+let closeOpenDrawer: (() => void) | undefined;
 
 export const CollapsibleMenubarItem = ({
   children,
@@ -22,17 +26,35 @@ export const CollapsibleMenubarItem = ({
   const [active, setActive] = useState(false);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const smallScreen = useSmallScreen();
 
   useEffect(() => {
     onActiveChange?.(active);
   }, [active, onActiveChange]);
 
   useEffect(() => {
+    if (!active || !smallScreen) return;
+
+    closeOpenDrawer?.();
+    const close = () => setActive(false);
+    closeOpenDrawer = close;
+
+    return () => {
+      if (closeOpenDrawer === close) closeOpenDrawer = undefined;
+    };
+  }, [active, smallScreen]);
+
+  useEffect(() => {
     if (!contentRef.current) return;
 
     const element = contentRef.current;
 
-    if (active) {
+    if (smallScreen) {
+      // as wide as the screen, by the style sheet
+      element.style.width = '';
+      element.style.removeProperty('--menu-item-content-width');
+      setMeasuredWidth(null);
+    } else if (active) {
       if (measuredWidth === null) {
         element.style.removeProperty('--menu-item-content-width');
         element.style.width = 'auto';
@@ -60,7 +82,7 @@ export const CollapsibleMenubarItem = ({
         setMeasuredWidth(null);
       }, COLLAPSIBLE_MENUBAR_ITEM_TRANSITION_DURATION_MS);
     }
-  }, [active, measuredWidth]);
+  }, [active, measuredWidth, smallScreen]);
 
   return (
     <div className="collapsible-menubar-item">

@@ -16,3 +16,14 @@
   display: flex;
   flex-direction: row;
 }
+
+@media (max-width: 768px) {
+  .settings-with-visualization {
+    flex-direction: column;
+  }
+
+  .settings .number-input,
+  .settings .external-setting {
+    width: 100%;
+  }
+}

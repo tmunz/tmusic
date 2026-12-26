@@ -135,7 +135,7 @@ export const ColorCoding = ({ squareSize = 30, gap = 5, charsPerRow = 10 }: Colo
         />
         Extended character set based on Ascii ordering
       </label>
-      <svg width={svgWidth} height={svgHeight}>
+      <svg width={svgWidth} viewBox={`0 0 ${svgWidth} ${svgHeight}`}>
         {tokens.map((token, index) => renderToken(token, index))}
       </svg>
     </div>

@@ -204,24 +204,27 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
       ctx.stroke();
     };
 
+    // the canvas may be shown smaller than it is
+    const pointAt = (canvas: HTMLCanvasElement, e: React.MouseEvent<HTMLCanvasElement>): Point => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) * canvas.width) / rect.width,
+        y: ((e.clientY - rect.top) * canvas.height) / rect.height,
+      };
+    };
+
     const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
       setIsDrawing(true);
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      onStrokeStart({ x, y });
+      onStrokeStart(pointAt(canvas, e));
     };
 
     const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
       if (!isDrawing) return;
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      onStrokeUpdate([...currentStroke, { x, y }]);
+      onStrokeUpdate([...currentStroke, pointAt(canvas, e)]);
     };
 
     const handleMouseUp = () => {

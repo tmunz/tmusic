@@ -14,7 +14,7 @@ export const getGroundY = `
 
 export const drawGround = `
   vec4 drawGround(vec2 uv, float groundY, vec4 color) {
-    float circle = smoothstep(0.003, 0.002, abs(uv.y - groundY));
+    float circle = 1.0 - smoothstep(0.002, 0.003, abs(uv.y - groundY));
     return vec4(color.rgb, color.a * max(circle, 0.0));
   }
 `;
