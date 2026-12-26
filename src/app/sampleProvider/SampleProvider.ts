@@ -195,6 +195,23 @@ export class SampleProvider {
       return { max, sampleIndex };
     });
   };
+
+  /** For each frequency band the importance of its most important sample: the largest (1 - age) * value, where the age
+   * goes from 0 (the newest sample) to 1 (the sample size). So it rises at once and falls the slower, the larger the
+   * sample size is. */
+  getImportance = (
+    channel: Channel = Channel.MONO,
+    valueOf: (level: number, band: number) => number = Math.abs
+  ): Float32Array => {
+    const importance = new Float32Array(this._frameSize);
+    this._queues[channel].forEach((sample, i) => {
+      const weight = 1 - i / this._size;
+      for (let band = 0; band < importance.length; band++) {
+        importance[band] = Math.max(importance[band], weight * valueOf(sample[band], band));
+      }
+    });
+    return importance;
+  };
 }
 
 export function createDummySampleProvider(

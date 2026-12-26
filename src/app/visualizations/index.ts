@@ -43,6 +43,13 @@ import everyCountrysSun from './every-countrys-sun';
 import moaninInTheMoonlight from './moanin-in-the-moonlight';
 import britishSteel from './british-steel';
 import paranoid from './paranoid';
+import deathMagnetic from './death-magnetic';
+import aRushOfBloodToTheHead from './a-rush-of-blood-to-the-head';
+import lcdSoundsystem from './lcd-soundsystem';
+import noLineOnTheHorizon from './no-line-on-the-horizon';
+import geogaddi from './geogaddi';
+import queen from './queen';
+import queenJazz from './queen-jazz';
 import custom from './custom';
 
 export default [
@@ -58,9 +65,11 @@ export default [
   violator,
   karpatenhund,
   chvrchesEveryEyeOpen,
+  queen,
+  paranoid,
   equinoxe,
   crises,
-  moaninInTheMoonlight,
+  noLineOnTheHorizon,
   pushTheSkyAway,
   horses,
   crossingTheRubicon,
@@ -68,26 +77,29 @@ export default [
   novoPiano,
   abbeyRoad,
   tameImpalaInnerspeaker,
+  geogaddi,
   neverGonnaGiveYouUp,
   musicForTheMasses,
+  deathMagnetic,
+  nigelStanfordCymatics,
   everyCountrysSun,
   enTuCalle,
   theStoneRoses,
   vivaLaVida,
   santigold,
   velvetUnderground,
+  aRushOfBloodToTheHead,
   upstairsAtErics,
   fiveMilesOut,
   minorEarthMajorSky,
   licensedToIll,
-  paranoid,
+  moaninInTheMoonlight,
   wishYouWereHere,
   kidA,
   britishSteel,
   nevermind,
   theRiddle,
   oscilloscope,
-  nigelStanfordCymatics,
   arcticMonkeysAM,
   parallelLines,
   tameImpalaCurrents,

@@ -1,4 +1,5 @@
-import { FIGURE_OFFSET, FIGURE_SLOTS, figureRises, ROWS, rowLevels, typicalLevel } from './hall';
+import { FIGURE_OFFSET, FIGURE_SLOTS, figureRises, ROWS, rowLevels } from './hall';
+import { typicalLevel } from '../../../sampleProvider/loudness';
 
 const BANDS = 32;
 const SAMPLES = 120;

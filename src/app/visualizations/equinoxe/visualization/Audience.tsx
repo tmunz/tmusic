@@ -93,6 +93,11 @@ export const Audience = ({ sampleProvider, width, height, intensity = 1 }: Audie
         const float HEIGHT = ${HEIGHT.toFixed(1)};
         const float CENTER = ${CENTER.toFixed(1)};
         const float CHIN = ${CHIN.toFixed(1)};
+        // the V's edges rise this steeply to the sides of its tip (painting px per px), drawn a little low to hold all
+        // of it (px of the front row); beside it the face ends this far below the binoculars
+        const float V_SLOPE = 0.95;
+        const float V_MARGIN = 6.;
+        const float CHEEK = 20.;
         const float PITCH = ${ROWS[0].pitch.toFixed(3)};
         const int OFFSET = ${FIGURE_OFFSET};
         const int SLOTS = ${FIGURE_SLOTS};
@@ -159,15 +164,35 @@ export const Audience = ({ sampleProvider, width, height, intensity = 1 }: Audie
               float x = rowFirst[r] + float(k) * rowPitch[r];
               float anchor = rowY[r] + rowTilt[r] * (x - CENTER);
               float up = texelFetch(rises, ivec2(k + OFFSET, r), 0).r * lift * scale;
-              // head, binoculars and V move up rigidly; below the V the body stretches down to the lowest of its paint
-              // in this column. Where the row in front hides it higher up, at least as much of it as it stands up
-              // stretches, so that its paint is drawn out to twice its height at the most.
-              float rigid = min(anchor + CHIN * scale, b - max(up, 1.));
-              float y = p.y + up <= rigid ? p.y + up : (p.y * (b - rigid) + up * b) / (b - rigid + up);
+              // the face (head, binoculars and the white V under them) moves up rigidly: its lower edge follows the V
+              float face = max(anchor + (CHIN + V_MARGIN) * scale - V_SLOPE * abs(p.x - x), anchor + CHEEK * scale);
+              // how much of the figure the row in front leaves visible below its chin
+              float tip = bottomOf(r, clamp(int(x), 0, int(WIDTH) - 1)) - (anchor + CHIN * scale);
+              float y = p.y + up;
+              if (tip >= up) {
+                // below the face the body stretches down to the lowest of its paint in this column, to about twice
+                // its height at the most
+                float rigid = min(face, b - 1.);
+                if (y > rigid) y = (p.y * (b - rigid) + up * b) / (b - rigid + up);
+              }
               if (owns(p.x, y, r, k)) {
                 color = paint(p.x, y);
                 found = true;
                 break;
+              }
+              // the chin is hidden by the row in front: the whole figure moves up, and what was hidden below its paint
+              // comes from the nearest figure of the row painted there (the same figure, in the same light)
+              if (y > b) {
+                for (int j = 1; j <= 6 && !found; j++) {
+                  float side = float(j % 2 == 1 ? (j + 1) / 2 : -j / 2);
+                  float xj = p.x + side * rowPitch[r];
+                  float yj = y + side * rowPitch[r] * rowTilt[r];
+                  if (xj >= 0. && xj < WIDTH && owns(xj, yj, r, k + int(side))) {
+                    color = paint(xj, yj);
+                    found = true;
+                  }
+                }
+                if (found) break;
               }
             }
           }

@@ -16,7 +16,7 @@ const paranoid: Visualization = {
   description:
     "'Paranoid' is the second studio album by the English heavy metal band Black Sabbath, released in September 1970 on Vertigo, with 'War Pigs', 'Iron Man' and the title song. It was meant to be called 'War Pigs', and the sleeve still shows that idea: Keith Macmillan, known as Keef, photographed his assistant Roger Brown at night in Black Park as a war pig with helmet, shield and sword. In the long exposure the swing of the sword became a trail of blue light.",
   component: Paranoid,
-  color: '#050505',
+  color: '#D799A4',
   settings: {
     samples: new SpectrumAnalyzerConfig({ frequencyBands: 32, sampleSize: 192 }).settings(),
     visualization: {

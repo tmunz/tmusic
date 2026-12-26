@@ -1,3 +1,5 @@
+import { typicalLevel } from '../../../sampleProvider/loudness';
+
 /** A row of the audience in Michel Granger's painting, measured in pixels of `painting.jpg` (y down): its figures hold
  * their binoculars at x = first + k * pitch (k from `figures[0]` to `figures[1]`), at a height of
  * y + tilt * (x - CENTER); `bottom` is the lowest pixel of the row's paint. */
@@ -67,10 +69,6 @@ export const rowLevels = (frames: Float32Array[], shown: number, rows: number = 
   }
   return levels;
 };
-
-/** The level of a band in normal music, by its place across the spectrum (0 the lowest band, 1 the highest): the bass
- * is always louder than the treble. The median of five normal tracks. */
-export const typicalLevel = (place: number) => 0.25 + 0.365 * Math.exp(-place / 0.33);
 
 /** How far each figure stands up, from 0 (seated, as painted) to 1: by how much the bands beneath it (the bass on the
  * left) are louder in its row than their level in normal music, eased from `seated` to `standing`. The levels are

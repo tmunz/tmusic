@@ -19,7 +19,8 @@ export const Rose = ({ width, height, sampleProvider, depth = 2, leafsPerBranch 
   const [weightedMaxTexture, updateWeightedMaxTexture] = useSampleProviderTexture(
     sampleProvider,
     sampleProvider => convertWeightedMaxData(sampleProvider),
-    () => 1
+    () => 1,
+    sampleProvider => sampleProvider?.frameSize ?? 0
   );
   const [leafTexture, updateLeafTexture] = useSampleProviderTexture(sampleProvider, sampleProvider =>
     convertLeafData(sampleProvider)
