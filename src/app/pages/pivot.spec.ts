@@ -21,20 +21,20 @@ describe('DIMENSIONS', () => {
   it('sorts the genres by their number of covers, those without any last', () => {
     const groups = sizes(DIMENSIONS.genre(covers));
     expect(groups.slice(0, 6)).toEqual([
-      'Synth-Pop 2',
-      'Rock & Pop 1',
+      'Rock & Pop 3',
       'Punk & Post-Punk 1',
       'Indie & Alternative 1',
       'Dance & Club 1',
       'Metal 0',
+      'Electronic 0',
     ]);
     expect(groups).toContain('Jazz 0');
     expect(groups).not.toContain('Other 0');
   });
 
-  it('does not take a film score for electronic, and shows an unknown genre as other', () => {
+  it('does not take a film score for electronic, and shows it and an unknown genre as other', () => {
     const groups = sizes(DIMENSIONS.genre([cover('score', 2010, 'Film Score'), cover('ska', 2001, 'Ska')]));
-    expect(groups).toEqual(expect.arrayContaining(['Film Score 1', 'Other 1', 'Electronic 0']));
+    expect(groups).toEqual(expect.arrayContaining(['Other 2', 'Electronic 0']));
   });
 
   it('keeps the decades in order, up to the current one', () => {

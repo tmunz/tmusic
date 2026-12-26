@@ -79,7 +79,7 @@ export const Vehicle = forwardRef<VehicleHandle, VehicleProps>(({ id, color, dis
   useImperativeHandle(
     ref,
     () => ({
-      getParams: () => vehicleRef.current?.params!,
+      getParams: () => vehicleRef.current?.params as VehicleParams,
       getPlayerRef: () => vehicleRef.current?.playerRef,
       getLightWallSpawnPoints,
       getBoundingBox: () => modelBoundingBox.current,

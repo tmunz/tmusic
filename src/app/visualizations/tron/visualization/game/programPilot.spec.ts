@@ -54,7 +54,7 @@ function input(overrides: Partial<PilotInput> = {}, walls: Wall[] = []): PilotIn
 
 // Drives a cycle with the game's own rules: the steering ramps up while held, speed chases its
 // target. Returns how the run went.
-function drive(seconds: number, state: PilotInput, walls: Wall[], seed = 1, eachFrame?: () => void) {
+function drive(seconds: number, state: PilotInput, walls: Wall[], seed: number = 1, eachFrame?: () => void) {
   const pilot = createProgramPilot({ seed });
   let turnSpeed = vehicle.baseTurnSpeed;
   let turning = 0;

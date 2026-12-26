@@ -104,9 +104,8 @@ export class SpectrumAnalyzer extends AudioAnalyzer<SpectrumAnalyzerConfig> {
       return left ? { left, right: this.config.stereo ? this.extractNotes(1) : null } : null;
     }
     if (this.analyserLeftRef && this.audioDataLeftRef) {
-      let frequencyDataLeft: Float32Array;
       this.analyserLeftRef.getFloatFrequencyData(this.audioDataLeftRef as Float32Array<ArrayBuffer>);
-      frequencyDataLeft = this.audioDataLeftRef;
+      const frequencyDataLeft: Float32Array = this.audioDataLeftRef;
       const nyquist = this.analyserLeftRef.context.sampleRate / 2;
       const minIndex = Math.max(0, Math.floor((this.config.minFrequency / nyquist) * frequencyDataLeft.length));
       const maxIndex = Math.min(
@@ -117,10 +116,8 @@ export class SpectrumAnalyzer extends AudioAnalyzer<SpectrumAnalyzerConfig> {
       const bandsLeft = this.processFrequencyData(frequencyDataLeft, minIndex, maxIndex);
 
       if (this.config.stereo && this.analyserRightRef && this.audioDataRightRef) {
-        let frequencyDataRight: Float32Array;
-
         this.analyserRightRef.getFloatFrequencyData(this.audioDataRightRef as Float32Array<ArrayBuffer>);
-        frequencyDataRight = this.audioDataRightRef;
+        const frequencyDataRight: Float32Array = this.audioDataRightRef;
 
         const bandsRight = this.processFrequencyData(frequencyDataRight, minIndex, maxIndex);
         return { left: bandsLeft, right: bandsRight };

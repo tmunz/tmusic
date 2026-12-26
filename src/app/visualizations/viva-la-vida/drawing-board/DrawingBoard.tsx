@@ -79,7 +79,7 @@ export const DrawingBoard = ({
       alert('Generate code first by drawing some strokes!');
       return;
     }
-    onPathGenerated && onPathGenerated(glslCode);
+    onPathGenerated?.(glslCode);
   };
 
   const generateCodeWithStrokes = useCallback(

@@ -22,7 +22,9 @@ export const ShaderImage = (
       }}
     >
       <Suspense
-        fallback={props.imageUrls?.[DEFAULT_IMAGE] ? <img src={props.imageUrls[DEFAULT_IMAGE]} style={style} /> : null}
+        fallback={
+          props.imageUrls?.[DEFAULT_IMAGE] ? <img src={props.imageUrls[DEFAULT_IMAGE]} style={style} alt="" /> : null
+        }
       >
         <ShaderImageThree style={style} {...props} />
       </Suspense>

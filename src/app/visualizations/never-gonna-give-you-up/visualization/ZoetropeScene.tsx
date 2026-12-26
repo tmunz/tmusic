@@ -149,7 +149,13 @@ export const ZoetropeSzene = ({
   };
 
   return (
-    <div onClick={handleClick} onMouseMove={handleMouseMove} style={{ cursor: 'pointer', width, height }}>
+    // the zoom is a pointer gesture: it zooms in where the zoetrope is clicked
+    <div
+      role="presentation"
+      onClick={handleClick}
+      onMouseMove={handleMouseMove}
+      style={{ cursor: 'pointer', width, height }}
+    >
       <ShaderImage
         imageUrls={{
           image: imageUrl,

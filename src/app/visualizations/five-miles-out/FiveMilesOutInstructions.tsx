@@ -1,7 +1,7 @@
 import { PiMouse } from 'react-icons/pi';
 import { Instructions } from '../../ui/instructions/Instructions';
 
-export const FiveMilesOutInstructions = (props: {}) => {
+export const FiveMilesOutInstructions = () => {
   return (
     <Instructions
       color="#5cc9ff"

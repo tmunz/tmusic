@@ -11,8 +11,8 @@ export const SpotifyPermissionDialog = ({ isOpen, onConfirm, onCancel }: Spotify
   if (!isOpen) return null;
 
   const dialog = (
-    <div className="spotify-permission-overlay" onClick={onCancel}>
-      <div className="spotify-permission-dialog" onClick={e => e.stopPropagation()}>
+    <div className="spotify-permission-overlay" role="presentation" onClick={onCancel}>
+      <div className="spotify-permission-dialog" role="presentation" onClick={e => e.stopPropagation()}>
         <div className="spotify-permission-header">
           <h3>Screen Sharing Required</h3>
         </div>

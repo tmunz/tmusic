@@ -1,5 +1,5 @@
 import { useGLTF } from '@react-three/drei';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { GLTF } from 'three-stdlib';
@@ -19,7 +19,8 @@ export const Lockheed10 = ({ scale = 1, rotation = [0, 0, 0], speed = 20, landin
   const LANDING_GEAR_ROTATION_SPEED = 1.0;
   const LANDING_GEAR_RETRACTED_ROTATION = 1.4;
 
-  const model = useMemo(() => (useGLTF(require('./assets/lockheed10.glb')) as GLTF).scene, []);
+  // drei caches the model, so this is the same scene on every render
+  const model = (useGLTF(require('./assets/lockheed10.glb')) as GLTF).scene;
   const propellersRef = useRef<Object3D[]>([]);
   const landingGearRef = useRef<Object3D[]>([]);
   const currentLandingGearRotation = useRef<number>(LANDING_GEAR_RETRACTED_ROTATION);

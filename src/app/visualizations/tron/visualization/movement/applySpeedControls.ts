@@ -22,7 +22,8 @@ export const applySpeedControls = (
 ): { movementControlState: MovementControlState | undefined; targetSpeed: number } => {
   const TARGET_SPEED_CHANGE_RATE = 60;
   let movementControlState: MovementControlState | undefined;
-  let { targetSpeed, actualSpeed } = speedState;
+  let { targetSpeed } = speedState;
+  const { actualSpeed } = speedState;
 
   if (controls && movementCharacteritics) {
     const speedChange = TARGET_SPEED_CHANGE_RATE * delta * controls.acceleration;

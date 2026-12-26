@@ -173,7 +173,7 @@ export const useWireframeCreate = ({
   };
 };
 
-export function createWireframeCreateMaterial(color: string, minY: number, maxY: number, fog = false) {
+export function createWireframeCreateMaterial(color: string, minY: number, maxY: number, fog: boolean = false) {
   return new ShaderMaterial({
     fog,
     toneMapped: false,

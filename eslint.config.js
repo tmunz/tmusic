@@ -45,7 +45,12 @@ module.exports = [
     },
     rules: {
       'react/react-in-jsx-scope': 'off',
-      // the two rules of hooks, without the checks of the React Compiler the plugin has added since
+      // TypeScript checks every JSX prop, react-three-fiber's (position, args, attach, ...) included, which this rule
+      // only knows as unknown DOM attributes
+      'react/no-unknown-property': 'off',
+      'react/display-name': 'off',
+      'react/no-unescaped-entities': 'off',
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: [], roles: ['tabpanel'], allowExpressionValues: true }],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       indent: 'off', // handled by Prettier
@@ -53,9 +58,11 @@ module.exports = [
       'eol-last': ['error', 'always'],
       quotes: ['error', 'single', { avoidEscape: true, allowTemplateLiterals: true }],
       semi: ['error', 'always'],
-      // assets are loaded with require(...) throughout; only requires in place of imports are reported, as before
       '@typescript-eslint/no-require-imports': 'off',
-      '@typescript-eslint/no-var-requires': 'error',
+      '@typescript-eslint/no-var-requires': [
+        'error',
+        { allow: ['\\.(png|jpe?g|gif|svg|webp|glb|gltf|hdr|exr|mp3|wav|ogg|mp4|webm|txt|bin|csv)$'] },
+      ],
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-non-null-assertion': 'warn',
       '@typescript-eslint/no-inferrable-types': 'off',
@@ -64,6 +71,7 @@ module.exports = [
         { parameter: true, propertyDeclaration: false, variableDeclaration: false, memberVariableDeclaration: false },
       ],
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'with-single-extends' }],
     },
   },
 ];

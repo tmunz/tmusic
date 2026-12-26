@@ -61,7 +61,7 @@ export function convertPulsarData(
   return result;
 }
 
-function rearrange(arr: PulsarData[], relativeOffset = 0.5): PulsarData[] {
+function rearrange(arr: PulsarData[], relativeOffset: number = 0.5): PulsarData[] {
   const centerSortedFrequency: PulsarData[] = new Array(arr.length);
   arr.forEach((e, j) => {
     const pos = Math.floor(arr.length * relativeOffset) + (j % 2 === 0 ? Math.floor(j / 2) : -Math.floor(j / 2) - 1);

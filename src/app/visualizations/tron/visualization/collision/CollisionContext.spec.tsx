@@ -22,7 +22,7 @@ it('keeps collision API and registered walls stable across parent renders', () =
   expect(api.isCellOccupied(0, 0)).toBe(false);
 });
 
-function setup(cellSize = 2.5) {
+function setup(cellSize: number = 2.5) {
   const wrapper = ({ children }: PropsWithChildren) => (
     <CollisionProvider cellSize={cellSize}>{children}</CollisionProvider>
   );

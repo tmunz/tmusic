@@ -17,11 +17,11 @@ export const VisualizationInfo = ({ visualization, extended = true }: Visualizat
         <>
           <h2>{visualization.title}</h2>
           <h3>
-            <label>Artist</label>
+            <span>Artist</span>
             <span>{visualization.artist}</span>
-            <label>Year</label>
+            <span>Year</span>
             <span>{visualization.year ?? '-'}</span>
-            <label>Design</label>
+            <span>Design</span>
             <span>{visualization.design}</span>
           </h3>
           <div className="visualization-selector-description">{visualization.description}</div>

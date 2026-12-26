@@ -2,6 +2,8 @@ export type ActiveListener = (active: boolean) => void;
 
 export enum Channel {
   MONO = 0,
+  // mono is read from the left channel
+  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   LEFT = 0,
   RIGHT = 1,
 }

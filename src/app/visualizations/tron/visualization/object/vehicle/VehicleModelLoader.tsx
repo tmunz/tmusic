@@ -7,8 +7,8 @@ const vehiclesPath = require('./assets/tron_vehicles_3.glb');
 const playerPath = require('./assets/sam_flynn.glb');
 
 const useTronVehicleByIndex = (index: number, color?: string, offset: number = 0) => {
+  const gltf = useGLTF(vehiclesPath) as GLTF;
   const baseModel = useMemo(() => {
-    const gltf = useGLTF(vehiclesPath) as GLTF;
     const sketchfabModel = gltf.scene.children[0];
     if (sketchfabModel && sketchfabModel.children.length > 0) {
       const fbxContainer = sketchfabModel.children[0];
@@ -20,7 +20,7 @@ const useTronVehicleByIndex = (index: number, color?: string, offset: number = 0
       }
     }
     return null;
-  }, [index]);
+  }, [gltf, index]);
 
   return useMemo(() => {
     if (!baseModel) return null;
@@ -47,10 +47,8 @@ const useTronVehicleByIndex = (index: number, color?: string, offset: number = 0
 };
 
 export const usePlayer = (color?: string) => {
-  const baseModel = useMemo(() => {
-    const gltf = useGLTF(playerPath) as GLTF;
-    return gltf.scene;
-  }, []);
+  const gltf = useGLTF(playerPath) as GLTF;
+  const baseModel = gltf.scene;
 
   return useMemo(() => {
     const player = baseModel.clone(true);

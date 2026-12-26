@@ -71,7 +71,7 @@ export const BrowserTabAudio = ({ isActive, onStreamCreated }: AudioProps) => {
 
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          // @ts-ignore
+          // @ts-expect-error Chrome's old constraints for capturing a tab, not in the standard types
           mandatory: {
             chromeMediaSource: 'tab',
             chromeMediaSourceId: streamId,

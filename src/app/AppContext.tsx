@@ -29,7 +29,7 @@ const appStateReducer = (state: AppState, action: Action): AppState => {
         ...state,
         visualization: action.visualization,
       };
-    case VisualizationAction.UPDATE_VISUALIZATION_SETTINGS_VALUE:
+    case VisualizationAction.UPDATE_VISUALIZATION_SETTINGS_VALUE: {
       if (!state.visualization) {
         return state;
       }
@@ -62,7 +62,8 @@ const appStateReducer = (state: AppState, action: Action): AppState => {
           },
         },
       };
-    case VisualizationAction.CHANGE_VISUALIZATION_SETTING_VALUE:
+    }
+    case VisualizationAction.CHANGE_VISUALIZATION_SETTING_VALUE: {
       if (!state.visualization) {
         return state;
       }
@@ -87,6 +88,7 @@ const appStateReducer = (state: AppState, action: Action): AppState => {
           },
         },
       };
+    }
     default:
       return state;
   }

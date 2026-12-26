@@ -19,5 +19,5 @@ export const Paranoid = ({ sampleProvider, canvas, intensity, afterglow }: Paran
       intensity={intensity}
       afterglow={afterglow}
     />
-  </div>
+  </div>;
 };

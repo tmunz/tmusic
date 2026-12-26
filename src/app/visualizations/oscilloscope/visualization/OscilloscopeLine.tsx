@@ -249,8 +249,8 @@ export const OscilloscopeLine = ({
       return;
     }
 
-    let leftSamples = sampleProvider.flat(Channel.LEFT);
-    let rightSamples = sampleProvider.flat(Channel.RIGHT);
+    const leftSamples = sampleProvider.flat(Channel.LEFT);
+    const rightSamples = sampleProvider.flat(Channel.RIGHT);
 
     if (!leftSamples || !rightSamples || leftSamples.length === 0) {
       console.log('No samples available');

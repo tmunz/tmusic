@@ -1,6 +1,6 @@
 import { Instructions } from '../../ui/instructions/Instructions';
 
-export const TronInstructions = (props: {}) => {
+export const TronInstructions = () => {
   return (
     <Instructions
       color="#66eeff"
