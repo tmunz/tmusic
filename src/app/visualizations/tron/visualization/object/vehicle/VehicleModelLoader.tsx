@@ -6,8 +6,11 @@ import { Group, Mesh, MeshStandardMaterial, Object3D } from 'three';
 const vehiclesPath = require('./assets/tron_vehicles_3.glb');
 const playerPath = require('./assets/sam_flynn.glb');
 
+/** Both at once, or the second would only begin to load after the first. */
+const useModels = () => useGLTF([vehiclesPath, playerPath]) as unknown as GLTF[];
+
 const useTronVehicleByIndex = (index: number, color?: string, offset: number = 0) => {
-  const gltf = useGLTF(vehiclesPath) as GLTF;
+  const [gltf] = useModels();
   const baseModel = useMemo(() => {
     const sketchfabModel = gltf.scene.children[0];
     if (sketchfabModel && sketchfabModel.children.length > 0) {
@@ -47,7 +50,7 @@ const useTronVehicleByIndex = (index: number, color?: string, offset: number = 0
 };
 
 export const usePlayer = (color?: string) => {
-  const gltf = useGLTF(playerPath) as GLTF;
+  const [, gltf] = useModels();
   const baseModel = gltf.scene;
 
   return useMemo(() => {
@@ -92,6 +95,3 @@ export const useLightCycleB = (color?: string) => useTronVehicleByIndex(1, color
 export const useLimo = (color?: string) => useTronVehicleByIndex(2, color);
 export const useSUV = (color?: string) => useTronVehicleByIndex(3, color);
 export const useTruck = (color?: string) => useTronVehicleByIndex(4, color);
-
-useGLTF.preload(playerPath);
-useGLTF.preload(vehiclesPath);

@@ -36,4 +36,16 @@ describe('importance', () => {
     expect(low(1)).toBe(1);
     expect(low(0)).toBeCloseTo(0.75);
   });
+
+  it('forgets the last song when the input stops', () => {
+    const provider = new SampleProvider(4, 60, new Float32Array(BANDS));
+    const importance = new Importance();
+    provider.push(frame(LOUD, LOUD));
+    importance.hear(provider, 0);
+    provider.push(undefined);
+    importance.hear(provider, 0);
+    provider.push(frame(QUIET, QUIET));
+    importance.hear(provider, 1);
+    expect(Array.from(importance.shown)).toEqual([0, 0]);
+  });
 });

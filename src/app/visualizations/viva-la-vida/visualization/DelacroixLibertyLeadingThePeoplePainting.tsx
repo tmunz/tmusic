@@ -1,7 +1,7 @@
 import { useRef, useMemo, useEffect } from 'react';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useFBO } from '@react-three/drei';
 import { getBufferAFragmentShader } from './shaders/BufferA.gsgl';
 import { imageFragmentShader } from './shaders/Image.gsgl';
@@ -110,16 +110,11 @@ const BrushPainting = ({
   falloff?: number;
   splashesThreshold?: number;
 }) => {
+  const backgroundTexture = useLoader(TextureLoader, require('./delacroix-liberty-leading-the-people.jpg') as string);
   const { gl, size, pointer, camera } = useThree();
   const noise3D = useNoise3D(42);
   const blueNoise = useBlueNoise();
   const [sampleTexture, updateSampleTexture] = useSampleProviderTexture(sampleProvider);
-
-  const backgroundTexture = useMemo(() => {
-    const loader = new TextureLoader();
-    const texture = loader.load(require('./delacroix-liberty-leading-the-people.jpg'));
-    return texture;
-  }, []);
 
   const bufferA1 = useFBO(width, height, {
     minFilter: LinearFilter,
@@ -195,7 +190,7 @@ const BrushPainting = ({
         channel1: { value: blueNoise },
         image: { value: backgroundTexture },
         resolution: { value: new Vector2(width, height) },
-        textureResolution: { value: new Vector2(1, 1) }, // Will be updated when texture loads
+        textureResolution: { value: new Vector2(backgroundTexture.image.width, backgroundTexture.image.height) },
         mouse: { value: new Vector4(0, 0, 0, 0) },
       },
       vertexShader: `
@@ -271,10 +266,6 @@ const BrushPainting = ({
 
     bufferAMaterial.uniforms.resolution.value.set(width, height);
     imageMaterial.uniforms.resolution.value.set(width, height);
-
-    if (backgroundTexture.image && backgroundTexture.image.width) {
-      imageMaterial.uniforms.textureResolution.value.set(backgroundTexture.image.width, backgroundTexture.image.height);
-    }
 
     const volume = sampleProvider.getAvg()[0];
     const volumeValue = volume * 4;

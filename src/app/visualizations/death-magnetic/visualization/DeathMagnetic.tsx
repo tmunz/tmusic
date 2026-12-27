@@ -1,5 +1,5 @@
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
-import { CoverSheet, CoverStage } from '../../../ui/cover-stage/CoverStage';
+import { CoverSheet, CoverStage } from './CoverStage';
 import { IronFilings } from './IronFilings';
 
 export interface DeathMagneticProps {

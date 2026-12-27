@@ -83,7 +83,7 @@ export const Sea = ({ size, sampleProvider, intensity }: SeaProps) => {
           vec3 cover = texture2D(image, vUv).rgb;
           vec2 q = vec2(vUv.x, 1. - vUv.y) * 1000.;
           vec2 at = (q - PHOTO.xy) / PHOTO.zw;
-          if (music <= 0. || at != clamp(at, 0., 1.)) {
+          if (samplesActive == 0 || at != clamp(at, 0., 1.)) {
             gl_FragColor = vec4(cover, 1.);
             return;
           }
@@ -117,7 +117,7 @@ export const Sea = ({ size, sampleProvider, intensity }: SeaProps) => {
           }
 
           color += grain(q * max(vSize.y / 1000., 1.)) / 255. * 3.;
-          gl_FragColor = vec4(mix(cover, color, smoothstep(0., 1., music)), 1.);
+          gl_FragColor = vec4(color, 1.);
         }`}
     />
   );

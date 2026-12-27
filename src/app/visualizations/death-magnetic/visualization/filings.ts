@@ -21,6 +21,8 @@ const FRICTION = 0.05;
 const HOLD = 0.012;
 /** The distance at which the forces between two filings are 1. */
 const CLOSE = 13;
+/** How far out from the rim of the grave the filings crowd, as on the cover: closer together, longer and a little thicker. */
+const CROWD = 70;
 
 const random = (seed: number) => {
   let state = seed;
@@ -81,13 +83,14 @@ export class Filings {
       const y = top + chance() * height;
       const way = wayFromGrave(x, y);
       if (way < -14 || chance() > Math.exp(-Math.max(way - 90, 0) / 150)) continue;
-      const free = (6 + 0.01 * Math.max(way, 0)) ** 2;
+      const crowded = Math.exp(-Math.max(way, 0) / CROWD);
+      const free = (6 - 2.5 * crowded + 0.01 * Math.max(way, 0)) ** 2;
       const isTaken = (at: number) => (strewn[at] - x) ** 2 + (strewn[at + 1] - y) ** 2 < free;
       if (around(x, y, isTaken)) continue;
       const small = 1 - 0.5 * Math.min(Math.max(way, 0) / 480, 1);
       (cells[cellOf(x, y)] ??= []).push(strewn.length);
       strewn.push(x, y, chance() * Math.PI, chance());
-      strewn.push((5 + 9 * chance() ** 1.3) * small, (0.95 + 1.05 * chance()) * small);
+      strewn.push((5 + 9 * chance() ** 1.3) * small * (1 + 0.9 * crowded), (0.95 + 1.05 * chance()) * small * (1 + 0.35 * crowded));
     }
     this.values = Float32Array.from(strewn);
     this.count = strewn.length / VALUES;

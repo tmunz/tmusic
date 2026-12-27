@@ -97,7 +97,7 @@ export const Kaleidoscope = ({ width, height, sampleProvider, intensity }: Kalei
           // the branch in its lower right corner is not in the mirrors
           float own = smoothstep(0., 150., min(inside.x, inside.y)) * smoothstep(210., 330., length(q - 1000.));
           if (own > 0.) cover = mix(cover, texture2D(image, vec2(q.x, 1000. - q.y) / 1000.).rgb, own);
-          if (music <= 0.) {
+          if (samplesActive == 0) {
             gl_FragColor = vec4(cover, 1.);
             return;
           }
@@ -113,7 +113,7 @@ export const Kaleidoscope = ({ width, height, sampleProvider, intensity }: Kalei
           // the film's grain stays
           float grain = clamp(dot(color - glow(light), vec3(.333)), -.05, .035);
           color = glow(seen) + grain * .8;
-          gl_FragColor = vec4(mix(cover, color, smoothstep(0., 1., music)), 1.);
+          gl_FragColor = vec4(color, 1.);
         }`}
     />
   );

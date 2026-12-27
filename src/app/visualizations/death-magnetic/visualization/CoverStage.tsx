@@ -1,6 +1,6 @@
 import { ReactNode, Suspense, useEffect, useMemo } from 'react';
 import { Canvas, useLoader, useThree } from '@react-three/fiber';
-import { DoubleSide, IUniform, ShaderMaterial, TextureLoader } from 'three';
+import { DoubleSide, ShaderMaterial, TextureLoader } from 'three';
 
 const SIZE_RATIO = 0.8;
 /** Width and height of the covers, in the units of the stage. */
@@ -39,15 +39,13 @@ export const CoverStage = ({ imageUrl, children }: CoverStageProps) => (
 export interface CoverSheetProps {
   imageUrl: string;
   /** Where the sheet shows the cover. */
-  maskUrl?: string;
-  /** With `music`, the sheet fades out as the music takes over. */
-  uniforms?: Record<string, IUniform>;
+  maskUrl: string;
   renderOrder: number;
 }
 
-/** The cover, or the part of it that a mask leaves. */
-export const CoverSheet = ({ imageUrl, maskUrl, uniforms, renderOrder }: CoverSheetProps) => {
-  const [image, mask] = useLoader(TextureLoader, [imageUrl, maskUrl ?? imageUrl]);
+/** The part of the cover that a mask leaves. */
+export const CoverSheet = ({ imageUrl, maskUrl, renderOrder }: CoverSheetProps) => {
+  const [image, mask] = useLoader(TextureLoader, [imageUrl, maskUrl]);
   const material = useMemo(
     () =>
       new ShaderMaterial({
@@ -55,7 +53,7 @@ export const CoverSheet = ({ imageUrl, maskUrl, uniforms, renderOrder }: CoverSh
         depthTest: false,
         depthWrite: false,
         side: DoubleSide,
-        uniforms: { image: { value: image }, mask: { value: mask }, ...uniforms },
+        uniforms: { image: { value: image }, mask: { value: mask } },
         vertexShader: `
           varying vec2 vUv;
           void main() {
@@ -67,13 +65,11 @@ export const CoverSheet = ({ imageUrl, maskUrl, uniforms, renderOrder }: CoverSh
           varying vec2 vUv;
           uniform sampler2D image;
           uniform sampler2D mask;
-          ${uniforms ? 'uniform float music;' : ''}
           void main() {
-            float shown = ${maskUrl ? 'texture2D(mask, vUv).r' : '1.'}${uniforms ? ' * (1. - smoothstep(0., 1., music))' : ''};
-            gl_FragColor = vec4(texture2D(image, vUv).rgb, shown);
+            gl_FragColor = vec4(texture2D(image, vUv).rgb, texture2D(mask, vUv).r);
           }`,
       }),
-    [image, mask, uniforms]
+    [image, mask]
   );
   useEffect(() => () => material.dispose(), [material]);
   return (

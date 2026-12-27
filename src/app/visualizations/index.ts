@@ -8,6 +8,7 @@ import vivaLaVida from './viva-la-vida';
 import crises from './crises';
 import pushTheSkyAway from './push-the-sky-away';
 import minorEarthMajorSky from './minor-earth-major-sky';
+import lifelines from './lifelines';
 import violator from './violator';
 import transEuropeExpress from './trans-europe-express';
 import theRiddle from './the-riddle';
@@ -45,11 +46,10 @@ import britishSteel from './british-steel';
 import paranoid from './paranoid';
 import deathMagnetic from './death-magnetic';
 import aRushOfBloodToTheHead from './a-rush-of-blood-to-the-head';
-import lcdSoundsystem from './lcd-soundsystem';
 import noLineOnTheHorizon from './no-line-on-the-horizon';
 import geogaddi from './geogaddi';
 import queen from './queen';
-import queenJazz from './queen-jazz';
+import starGuitar from './star-guitar';
 import custom from './custom';
 
 export default [
@@ -69,6 +69,7 @@ export default [
   paranoid,
   equinoxe,
   crises,
+  lifelines,
   noLineOnTheHorizon,
   pushTheSkyAway,
   horses,
@@ -78,8 +79,8 @@ export default [
   abbeyRoad,
   tameImpalaInnerspeaker,
   geogaddi,
-  neverGonnaGiveYouUp,
   musicForTheMasses,
+  neverGonnaGiveYouUp,
   deathMagnetic,
   nigelStanfordCymatics,
   everyCountrysSun,
@@ -90,6 +91,7 @@ export default [
   velvetUnderground,
   aRushOfBloodToTheHead,
   upstairsAtErics,
+  starGuitar,
   fiveMilesOut,
   minorEarthMajorSky,
   licensedToIll,
@@ -107,7 +109,6 @@ export default [
 ];
 
 // Pixies – Surfer Rosa
-// Rage Against the Machine – Rage Against the Machine
 // Brockdorff Klang Labor
 // Kite - VI
 // Keane - Under the Iron Sea

@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { Stats } from '@react-three/drei';
 import { SampleProvider, createMaxSampleProvider } from '../../../sampleProvider/SampleProvider';
 import { TronCamera } from './camera/TronCamera';
-import { useRef, useState, useEffect, useMemo, Suspense } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { CollisionProvider } from './collision/CollisionContext';
 import { useUserInput } from './userInput/useUserInput';
 import { useSampleProviderActive } from '../../../sampleProvider/useSampleProviderActive';
@@ -150,32 +150,30 @@ const TronScene = ({ sampleProvider, debugMode }: TronSceneProps) => {
         <TronCamera userRef={userRef} companionRef={companionRef} />
         <CollisionProvider cellSize={2.5}>
           <TronEnvironment tileSize={tileSize} viewDistance={6} />
-          <Suspense fallback={null}>
-            {debugMode >= DebugMode.COLLISION && <CollisionDebugVisualizer />}
-            <Character
-              ref={userRef}
-              id={userId}
-              sampleProvider={effectiveSampleProvider}
-              color={userCharacterColor}
-              getControlsState={controlsState}
-              position={[0, 0, 0]}
-              rotation={[0, 0, 0]}
-            />
-            <Companion
-              id={companionId}
-              ref={companionRef}
-              targetRef={userRef}
-              characterId={userId}
-              verticalOffset={1.4}
-              debugMode={debugMode >= DebugMode.ALL}
-            />
-            <LightCycleBattle
-              userRef={userRef}
-              sampleProvider={effectiveSampleProvider}
-              minimapElement={minimapElement}
-              debugMode={debugMode >= DebugMode.ALL}
-            />
-          </Suspense>
+          {debugMode >= DebugMode.COLLISION && <CollisionDebugVisualizer />}
+          <Character
+            ref={userRef}
+            id={userId}
+            sampleProvider={effectiveSampleProvider}
+            color={userCharacterColor}
+            getControlsState={controlsState}
+            position={[0, 0, 0]}
+            rotation={[0, 0, 0]}
+          />
+          <Companion
+            id={companionId}
+            ref={companionRef}
+            targetRef={userRef}
+            characterId={userId}
+            verticalOffset={1.4}
+            debugMode={debugMode >= DebugMode.ALL}
+          />
+          <LightCycleBattle
+            userRef={userRef}
+            sampleProvider={effectiveSampleProvider}
+            minimapElement={minimapElement}
+            debugMode={debugMode >= DebugMode.ALL}
+          />
         </CollisionProvider>
       </Canvas>
       <LightCycleBattleUi

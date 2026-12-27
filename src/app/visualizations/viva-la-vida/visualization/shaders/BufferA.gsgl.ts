@@ -100,12 +100,13 @@ vec4 drawPath(vec2 fragCoord) {
   
   float paint = fbm(vec3(pos, 0.) / creaminess) * 1.8;
   
-  // brush range
-  float brush = smoothstep(.2,.0,length(pos)/strokeWidth);
+  // brush range, never exactly 0 as it would be in silence: smoothstep is undefined then
+  float brushWidth = max(strokeWidth, .0001);
+  float brush = smoothstep(.2,.0,length(pos)/brushWidth);
   paint *= brush;
   
   // add circle shape to buffer
-  paint += smoothstep(.02 * strokeWidth, .0, length(pos));
+  paint += smoothstep(.02 * brushWidth, .0, length(pos));
   
   // motion mask
   float push = smoothstep(.3, .5, paint);

@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { Overlay } from './Overlay';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { BananaScene } from './BananaScene';
@@ -19,9 +18,7 @@ export const VelvetUnderground = (props: VelvetUndergroundProps) => {
         height: '100%',
       }}
     >
-      <Suspense fallback={null}>
-        <BananaScene sampleProvider={props.sampleProvider} />
-      </Suspense>
+      <BananaScene sampleProvider={props.sampleProvider} />
       <Overlay />
     </div>
   );

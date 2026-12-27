@@ -143,4 +143,9 @@
       background-color: #e76624;
     }
   }
+
+  .analysis-highlighted {
+    position: relative;
+    box-shadow: 0 0 8px 3px rgba(255, 255, 255, 0.8);
+  }
 }

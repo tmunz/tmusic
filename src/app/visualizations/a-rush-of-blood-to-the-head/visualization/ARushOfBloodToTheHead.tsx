@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
@@ -13,9 +12,7 @@ export interface ARushOfBloodToTheHeadProps {
 export const ARushOfBloodToTheHead = ({ sampleProvider, intensity = 1 }: ARushOfBloodToTheHeadProps) => (
   <Canvas flat dpr={[1, 2]} gl={{ antialias: true, stencil: false }}>
     <ScanCamera />
-    <Suspense>
-      <ScanMesh sampleProvider={sampleProvider} intensity={intensity} />
-    </Suspense>
+    <ScanMesh sampleProvider={sampleProvider} intensity={intensity} />
     <OrbitControls enablePan={false} enableZoom={false} />
   </Canvas>
 );

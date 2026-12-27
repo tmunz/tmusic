@@ -1,15 +1,14 @@
 import { loudness } from './loudness';
 import { SampleProvider } from './SampleProvider';
-import { useMusic } from './useMusic';
 import { useSampleProviderTexture } from './useSampleProviderTexture';
 
 /** GLSL: `louder(age, place)` is how much louder than in normal music a place of the spectrum (0 the lowest, 1 the
- * highest) was at an age (0 the newest sample, 1 the oldest). `music` goes from 0 (the cover as it is) to 1. */
+ * highest) was at an age (0 the newest sample, 1 the oldest). */
 export const LOUDNESS_GLSL = `
   uniform sampler2D loudness;
   uniform vec2 history;
   uniform float lag;
-  uniform float music;
+  uniform int samplesActive;
 
   float louderAt(float row, float band) {
     return texture2D(loudness, (vec2(band, clamp(row, 0., history.y - 1.)) + .5) / history).r;
@@ -32,20 +31,17 @@ export const LOUDNESS_GLSL = `
   }
 `;
 
-/** The uniforms of `LOUDNESS_GLSL`, to be read once per picture. After the music the last history stays while the cover
- * comes back. */
+/** The uniforms of `LOUDNESS_GLSL`, to be read once per picture. */
 export const useLoudness = (sampleProvider: SampleProvider) => {
   const [texture, update] = useSampleProviderTexture(sampleProvider, sp => loudness(sp?.samples ?? []));
-  const readMusic = useMusic(sampleProvider);
 
   return () => {
-    const { music, lag } = readMusic();
-    if (sampleProvider.active) update();
+    update();
     return {
       loudness: { value: texture },
       history: { value: { x: texture.image.width, y: texture.image.height } },
-      lag: { value: lag },
-      music: { value: music },
+      lag: { value: sampleProvider.received - sampleProvider.position() },
+      samplesActive: { value: sampleProvider.active ? 1 : 0 },
     };
   };
 };

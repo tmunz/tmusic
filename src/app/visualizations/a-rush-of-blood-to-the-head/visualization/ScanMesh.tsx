@@ -3,7 +3,6 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, DoubleSide, IUniform, Mesh, ShaderMaterial } from 'three';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
-import { useMusic } from '../../../sampleProvider/useMusic';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
 import { Importance } from './importance';
 import { createSpikes, edgesOf } from './scan';
@@ -21,7 +20,6 @@ const VERTEX_SHADER = `
   uniform sampler2D importance;
   uniform float bands;
   uniform float intensity;
-  uniform float music;
   varying vec3 vPlace;
   varying float vLight;
   varying float vOff;
@@ -41,7 +39,7 @@ const VERTEX_SHADER = `
 
   void main() {
     vOff = spike.x * importanceAt(heard.x) + spike.z * SWELL * importanceAt(heard.y);
-    vOff *= intensity * smoothstep(0., 1., music);
+    vOff *= intensity;
     vec4 place = modelViewMatrix * vec4(position + vOff * vec3(1., spike.y, 0.), 1.);
     vPlace = place.xyz;
     vLight = light;
@@ -76,7 +74,6 @@ const LINE_SHADER = `
 
 /** The figure as a scan without mistakes; the music throws the points on its right edge off. */
 export const ScanMesh = ({ sampleProvider, intensity }: ScanMeshProps) => {
-  const readMusic = useMusic(sampleProvider);
   const { size, viewport } = useThree();
   const { scene } = useGLTF(require('./figure.glb') as string);
   const [paper, lines] = useMemo(() => {
@@ -112,7 +109,6 @@ export const ScanMesh = ({ sampleProvider, intensity }: ScanMeshProps) => {
     () => ({
       importance: { value: texture },
       bands: { value: 1 },
-      music: { value: 0 },
       intensity: { value: 1 },
       strength: { value: 1 },
     }),
@@ -149,15 +145,11 @@ export const ScanMesh = ({ sampleProvider, intensity }: ScanMeshProps) => {
   );
 
   useFrame(() => {
-    const { music, lag } = readMusic();
-    if (sampleProvider.active) {
-      importance.hear(sampleProvider, lag);
-      updateTexture();
-    }
+    importance.hear(sampleProvider, sampleProvider.received - sampleProvider.position());
+    updateTexture();
     uniforms.importance.value = texture;
     uniforms.bands.value = texture.image.width;
-    uniforms.music.value = music;
-    uniforms.intensity.value = intensity;
+    uniforms.intensity.value = sampleProvider.active ? intensity : 0;
     // lines are always a pixel wide: on a small page they have to be fainter to look as thin as on a large one
     uniforms.strength.value = Math.min((Math.min(size.width, size.height) * viewport.dpr) / 1250, 1);
   });

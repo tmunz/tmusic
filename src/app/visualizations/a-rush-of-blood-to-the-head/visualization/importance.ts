@@ -9,18 +9,18 @@ export class Importance {
   shown: Float32Array = new Float32Array(1);
   private now: Float32Array = new Float32Array(1);
   private before: Float32Array = new Float32Array(1);
-  private received: number | undefined = undefined;
+  private newest: Float32Array | undefined = undefined;
 
   hear(sampleProvider: SampleProvider, lag: number) {
-    const { frameSize, received } = sampleProvider;
-    if (received !== this.received || frameSize !== this.now.length) {
+    const { frameSize, samples } = sampleProvider;
+    if (samples[0] !== this.newest) {
       this.before = frameSize === this.now.length ? this.now : new Float32Array(frameSize);
       this.now = sampleProvider.getImportance(Channel.MONO, (level, band) => {
         const louder = level - typicalLevel((band + 0.5) / frameSize);
         const thrown = Math.min(Math.max((louder - THROW.from) / (THROW.to - THROW.from), 0), 1);
         return thrown * thrown * (3 - 2 * thrown);
       });
-      this.received = received;
+      this.newest = samples[0];
     }
     this.shown = this.now.map((now, band) => now + (this.before[band] - now) * lag);
   }

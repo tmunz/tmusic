@@ -1,13 +1,9 @@
-import { typicalLevel } from '../../../sampleProvider/loudness';
 import { CENTER, GRAVE, Magnet } from './magnet';
 
 const BANDS = 64;
 const SAMPLES = 144;
-/** The same sound all the time: how much louder each band is than in normal music. */
-const history = (louder: (band: number) => number) =>
-  new Array(SAMPLES).fill(
-    Float32Array.from({ length: BANDS }, (_, band) => typicalLevel((band + 0.5) / BANDS) + louder(band))
-  );
+/** What there is to hear at a sample (the first is 0): the levels of the bass and of everything above it. */
+type Sound = (sample: number) => [bass: number, rest: number];
 
 const at = (magnet: Magnet, x: number, y: number) => {
   const field = { x: 0, y: 0 };
@@ -15,18 +11,29 @@ const at = (magnet: Magnet, x: number, y: number) => {
   return field;
 };
 
-/** A magnet after some samples of the same sound. */
-const after = (passed: number, samples: Float32Array[], intensity = 1) => {
+/** A magnet after some samples of a sound, and where its poles have been, seen from the middle of the grave. */
+const after = (count: number, sound: Sound, intensity = 1) => {
   const magnet = new Magnet();
   magnet.strength = 1;
-  for (let received = 0; received <= passed; received++) magnet.hear({ samples, received }, 0, intensity);
-  return magnet;
+  const samples: Float32Array[] = new Array(SAMPLES).fill(new Float32Array(BANDS));
+  const [feet, heads]: number[][] = [[], []];
+  for (let received = 0; received < count; received++) {
+    const [bass, rest] = sound(received);
+    samples.unshift(Float32Array.from({ length: BANDS }, (_, band) => (band < 3 ? bass : rest)));
+    samples.pop();
+    magnet.hear({ samples, received }, 0, intensity);
+    feet.push(magnet.poles[0] - CENTER.y);
+    heads.push(CENTER.y - magnet.poles[1]);
+  }
+  return { magnet, feet, heads };
 };
 
-const SILENCE = history(() => -0.5);
-const LOUDEST = history(() => 1);
-const BASS = history(band => (band < 6 ? 0.2 : -0.5));
-const TREBLE = history(band => (band < 6 ? -0.5 : 0.2));
+/** How far a pole moves to and fro once the music has been playing for a while. */
+const swing = (way: number[]) => Math.max(...way.slice(SAMPLES)) - Math.min(...way.slice(SAMPLES));
+
+const SILENCE: Sound = () => [0, 0];
+/** Turns something on and off, so many samples each. */
+const beat = (sample: number, half = 15) => Math.floor(sample / half) % 2;
 
 describe('magnet', () => {
   it('has no field without music', () => {
@@ -34,7 +41,7 @@ describe('magnet', () => {
   });
 
   it('goes from the foot round to the head, alike on both sides', () => {
-    const magnet = after(40, SILENCE);
+    const { magnet } = after(40, SILENCE, 0);
     expect(at(magnet, 900, CENTER.y).y).toBeLessThan(0);
     expect(at(magnet, CENTER.x, 1100).y).toBeGreaterThan(0);
     const [right, left] = [at(magnet, CENTER.x + 300, 300), at(magnet, CENTER.x - 300, 300)];
@@ -43,42 +50,46 @@ describe('magnet', () => {
   });
 
   it('has one pole that the bass drives out at the foot, and one that higher sounds drive out at the head', () => {
-    const [foot, head] = after(40, SILENCE).poles;
-    const bass = after(40, BASS).poles;
-    expect(bass[0]).toBeGreaterThan(foot + 200);
-    expect(bass[1]).toBeCloseTo(head);
-    const treble = after(40, TREBLE).poles;
-    expect(treble[1]).toBeLessThan(head - 200);
-    expect(treble[0]).toBeCloseTo(foot);
+    const bass = after(300, sample => [0.5 + 0.2 * beat(sample), 0.4]);
+    expect(swing(bass.feet)).toBeGreaterThan(200);
+    expect(swing(bass.heads)).toBeCloseTo(0);
+    const rest = after(300, sample => [0.5, 0.4 + 0.2 * beat(sample)]);
+    expect(swing(rest.heads)).toBeGreaterThan(200);
+    expect(swing(rest.feet)).toBeCloseTo(0);
+  });
+
+  it('makes the pole that is driven out the stronger one, and has no field in silence', () => {
+    const strength = (sound: Sound, y: number) => Math.abs(at(after(300, sound).magnet, CENTER.x, y).y);
+    const bass: Sound = sample => [0.5 + 0.2 * (sample > 285 ? 1 : 0), sample > 285 ? 0.4 : 0.5];
+    expect(strength(bass, CENTER.y + 500)).toBeGreaterThan(5 * strength(bass, CENTER.y - 500));
+    expect(strength(SILENCE, CENTER.y + 500)).toBeCloseTo(0);
+  });
+
+  it('moves its poles as far in music that is loud all the time', () => {
+    const { feet, heads } = after(300, sample => [0.9 + 0.05 * beat(sample), 0.8 + 0.05 * beat(sample)]);
+    expect(swing(feet)).toBeGreaterThan(200);
+    expect(swing(heads)).toBeGreaterThan(200);
   });
 
   it('moves its poles little by little, and only as far as the intensity says', () => {
-    let last = after(0, BASS).poles[0];
-    for (let passed = 1; passed < 30; passed++) {
-      const foot = after(passed, BASS).poles[0];
-      expect(Math.abs(foot - last)).toBeLessThan(120);
-      last = foot;
-    }
-    expect(after(40, BASS, 0).poles).toEqual(after(0, BASS).poles);
+    const { feet } = after(300, sample => [0.5 + 0.2 * beat(sample), 0.4]);
+    feet.slice(1).forEach((foot, i) => expect(Math.abs(foot - feet[i])).toBeLessThan(120));
+    expect(swing(after(300, sample => [0.5 + 0.2 * beat(sample), 0.4], 0.5).feet)).toBeLessThan(150);
+    expect(swing(after(300, sample => [0.5 + 0.2 * beat(sample), 0.4], 0).feet)).toBeCloseTo(0);
   });
 
   it('keeps its poles under the grave, however loud the music and in whatever rhythm', () => {
     for (let half = 1; half < 30; half++) {
-      const magnet = new Magnet();
-      for (let received = 0; received < 300; received++) {
-        const samples = Math.floor(received / half) % 2 ? LOUDEST : SILENCE;
-        magnet.hear({ samples, received }, 0, 3);
-        const [foot, head] = magnet.poles;
-        expect(foot).toBeGreaterThan(CENTER.y);
-        expect(foot).toBeLessThan(CENTER.y + GRAVE.y - 40);
-        expect(head).toBeLessThan(CENTER.y);
-        expect(head).toBeGreaterThan(CENTER.y - GRAVE.y + 40);
-      }
+      const { feet, heads } = after(300, sample => (beat(sample, half) ? [1, 1] : [0, 0]), 3);
+      [...feet, ...heads].forEach(way => {
+        expect(way).toBeGreaterThan(0);
+        expect(way).toBeLessThan(GRAVE.y - 40);
+      });
     }
   });
 
   it('is bent by the pointer around it', () => {
-    const magnet = after(0, SILENCE);
+    const { magnet } = after(1, SILENCE);
     const bent = (x: number, y: number) => {
       const still = at(magnet, x, y);
       magnet.pointer.strength = 1;

@@ -10,7 +10,6 @@ import {
   ShaderMaterial,
 } from 'three';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
-import { useMusic } from '../../../sampleProvider/useMusic';
 import { Filings, VALUES } from './filings';
 import { CENTER, Magnet } from './magnet';
 import { usePointer } from './usePointer';
@@ -74,7 +73,6 @@ const FRAGMENT_SHADER = `
   }`;
 
 export const IronFilings = ({ sampleProvider, intensity, pointer }: IronFilingsProps) => {
-  const readMusic = useMusic(sampleProvider);
   const { gl, size, viewport } = useThree();
   const hand = usePointer(gl.domElement);
   // a pixel of the page in pixels of the cover
@@ -121,7 +119,6 @@ export const IronFilings = ({ sampleProvider, intensity, pointer }: IronFilingsP
 
   useFrame((_, delta) => {
     material.uniforms.pixel.value = scale / viewport.dpr;
-    const { music, lag } = readMusic();
     const position = sampleProvider.active ? sampleProvider.position() : undefined;
     let passed = 1;
     if (position !== undefined) passed = Math.min(Math.max(position - (lastPosition.current ?? position), 0), MOST);
@@ -139,12 +136,12 @@ export const IronFilings = ({ sampleProvider, intensity, pointer }: IronFilingsP
     }
     held.strength = isMoving ? strength + (held.strength - strength) * Math.exp(-delta / COME) : strength;
 
-    if (music > 0 || isMoving) settling.current = SETTLE;
+    if (sampleProvider.active || isMoving) settling.current = SETTLE;
     else if (settling.current > 0) settling.current -= passed;
     if (settling.current <= 0 || passed === 0) return;
 
-    magnet.strength = music;
-    if (sampleProvider.active) magnet.hear(sampleProvider, lag, intensity);
+    magnet.strength = sampleProvider.active ? 1 : 0;
+    if (position !== undefined) magnet.hear(sampleProvider, sampleProvider.received - position, intensity);
     for (let left = passed; left > 0; left--) filings.step(magnet, Math.min(left, 1));
     buffer.needsUpdate = true;
   });

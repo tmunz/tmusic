@@ -87,8 +87,8 @@ export const Beam = ({ size, sampleProvider, intensity }: BeamProps) => {
           float way = length(from);
           float angle = atan(from.y, from.x);
           float within = smoothstep(UPPER - .1, UPPER + .02, angle) * (1. - smoothstep(LOWER - .02, LOWER + .13, angle))
-            * smoothstep(NEAR - 5., NEAR + 30., way) * (1. - texture2D(front, vUv).r) * smoothstep(0., 1., music);
-          if (within <= 0.) {
+            * smoothstep(NEAR - 5., NEAR + 30., way) * (1. - texture2D(front, vUv).r);
+          if (samplesActive == 0 || within <= 0.) {
             gl_FragColor = vec4(cover, 1.);
             return;
           }

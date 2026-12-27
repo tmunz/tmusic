@@ -45,6 +45,17 @@ describe('AnalysisPage', () => {
     expect(select('Rows')).toHaveValue('genre');
   });
 
+  it('highlights the cover of a hovered year mark, and the year mark of a hovered cover', () => {
+    const [mark, cover] = screen.getAllByTitle('TRON – Daft Punk, 2010');
+    const highlighted = () => Array.from(document.querySelectorAll('.analysis-highlighted'));
+    [mark, cover].forEach(element => {
+      fireEvent.mouseEnter(element);
+      expect(highlighted()).toEqual([mark, cover]);
+      fireEvent.mouseLeave(element);
+      expect(highlighted()).toEqual([]);
+    });
+  });
+
   it('does not name what is missing', () => {
     expect(document.body).not.toHaveTextContent(/without covers/);
   });
