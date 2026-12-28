@@ -1,4 +1,4 @@
-import { getLows, getMusicLevels, NO_MUSIC } from './musicLevels';
+import { getMusicLevels, NO_MUSIC } from './musicLevels';
 
 // a moment of music: the level of the lows, and the one of all the bands above them
 const frame = (lows: number, rest: number = lows, bands: number = 32) =>
@@ -39,20 +39,6 @@ describe('getMusicLevels', () => {
     // a single band is all there is
     const single = [0.7, 0.7, 0.5, 0.5].map(level => Float32Array.of(level));
     expect(getMusicLevels(single).beat).toBeCloseTo(1);
-  });
-
-  it('does not lose the beat when the lowest band is empty, as it is with many bands', () => {
-    // 128 bands, the lowest four are the lows; the analyzer has nothing for the very lowest
-    const frameOf = (lows: number) =>
-      Float32Array.from({ length: 128 }, (_, band) => (band === 0 ? 0 : band < 4 ? lows : 0.2));
-    const steady = Array.from({ length: 30 }, () => frameOf(0.4));
-    const hit = [frameOf(0.6), frameOf(0.6), ...steady];
-
-    expect(getMusicLevels(hit).beat).toBeGreaterThan(0.9);
-    // the lows of each moment, for what shows them one after the other
-    expect(Array.from(getLows(hit).slice(0, 3))).toEqual([0.45, 0.45, 0.3].map(value => expect.closeTo(value, 5)));
-    expect(getLows(hit)).toHaveLength(32);
-    expect(getLows([])).toHaveLength(0);
   });
 
   it('tells how loud it is, from silence to all there is', () => {

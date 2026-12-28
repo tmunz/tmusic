@@ -1,4 +1,4 @@
-import { edgesOf, getDominance, getSound, isSilent, standsOut, weigh } from './hearing';
+import { edgesOf, getDominance, getSound, isSilent, standsOut, weigh } from './sounds';
 
 // A moment of music with 128 frequency bands, the lower tones are the first two of them: the level of the lower tones
 // and of the tones above, and levels of single bands.

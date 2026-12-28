@@ -1,7 +1,6 @@
 import {
   beginLine,
   BLACK,
-  BLUE,
   createPainter,
   CREAM,
   Flick,
@@ -11,7 +10,6 @@ import {
   listen,
   OLIVE,
   pour,
-  RED,
   Sound,
   SPLATS,
   throwSplat,
@@ -123,13 +121,10 @@ describe('listen', () => {
     expect(listen(painter, history, 100)).toEqual([]);
   });
 
-  it('pours the colours of the tricolour in turn when everything hits at once', () => {
+  it('pours cream when everything hits at once', () => {
     const hits = repeat(7, silence).flatMap(() => [...repeat(8, frame(0.75, 0.45, 0.65)), ...repeat(320, silence)]);
     const thrown = play(hits).thrown.flat();
-    const colors = [RED, CREAM, BLUE].map(color => thrown.findIndex(flick => flick.color === color));
-
-    expect(colors.every(index => index >= 0)).toBe(true);
-    expect(colors).toEqual([...colors].sort((a, b) => a - b));
+    expect(thrown.some(flick => flick.color === CREAM)).toBe(true);
   });
 });
 

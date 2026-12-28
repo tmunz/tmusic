@@ -1,5 +1,5 @@
 import { random } from '../../../utils/Random';
-import { edgesOf, isSilent } from '../../en-tu-calle/visualization/hearing';
+import { edgesOf, isSilent } from '../../../sampleProvider/sounds';
 
 export type Color = [number, number, number];
 
@@ -14,12 +14,6 @@ export const GREY: Color = [161, 173, 170];
 export const LIGHT_GREY: Color = [198, 202, 193];
 export const CREAM: Color = [251, 247, 226];
 export const WHITE: Color = [253, 252, 244];
-// what there is little of: the tricolour at its side, and the rust, the gold of the lettering and the lemons
-export const RED: Color = [202, 82, 56];
-export const BLUE: Color = [4, 107, 156];
-export const RUST: Color = [160, 92, 56];
-export const GOLD: Color = [172, 148, 84];
-export const LEMON: Color = [219, 186, 61];
 
 export interface Point {
   x: number;
@@ -153,7 +147,7 @@ const VOICES: {
 }[] = [
   {
     ...{ quiet: 0.42, loud: 0.74, low: 0.31, high: 0.5, colors: [BLACK, BLACK, SOFT_BLACK] },
-    ...{ width: 0.0085, strands: 3, wanders: 0.06, pools: 5, branches: 6 },
+    ...{ width: 0.0085, strands: 3, wanders: 0.03, pools: 5, branches: 6 },
   },
   {
     ...{ quiet: 0.36, loud: 0.68, low: 0.18, high: 0.42, colors: [GROUND, GREEN, OLIVE] },
@@ -161,11 +155,11 @@ const VOICES: {
   },
   {
     ...{ quiet: 0.26, loud: 0.54, low: 0.26, high: 0.5, colors: [GREY, GREY, LIGHT_GREY] },
-    ...{ width: 0.0055, strands: 4, wanders: 0.1, pools: 4, branches: 5 },
+    ...{ width: 0.0055, strands: 4, wanders: 0.05, pools: 4, branches: 5 },
   },
   {
     ...{ quiet: 0.17, loud: 0.41, low: 0.15, high: 0.42, colors: [CREAM, WHITE, WHITE] },
-    ...{ width: 0.0026, strands: 2, wanders: 0.08, pools: 8, branches: 8 },
+    ...{ width: 0.0026, strands: 2, wanders: 0.04, pools: 8, branches: 8 },
   },
 ];
 // The painter has two hands with a line each, and no more: one for the lower voices and one for the higher ones.
@@ -202,6 +196,10 @@ const STEP = 0.0035;
 // how hard a line has to be thrown for drops to fly off it, and how big those get, about
 const FLIES = 0.3;
 const MAX_DROP = 0.006;
+// A hard attack whips a running line round by up to that much (radians), as a pour flicked by the wrist; and how many
+// beads a loud line leaves beside it in a length of a side of the canvas.
+const KINK = 1.1;
+const BEADS = 40;
 
 // how far apart the patches of the low mids are
 const DAB = 0.045;
@@ -210,8 +208,8 @@ const DAB = 0.045;
 // many samples. It throws a splat that big, in sides of the canvas: the softest, and how much bigger the hardest is.
 const BEAT = 0.5;
 const MIN_BEAT = 14;
-const SPLAT = 0.06;
-const HARD = 0.08;
+const SPLAT = 0.09;
+const HARD = 0.12;
 /** how many shapes there are of splats, and after them of the patches of the low mids: see the image with the shapes */
 export const SPLATS = 12;
 export const PATCHES = 4;
@@ -219,7 +217,7 @@ export const PATCHES = 4;
 // When that many voices strike together, the next line is in one of the rare colours, in turn.
 const TOGETHER = 3;
 const MIN_SECONDS_BETWEEN_RARES = 5;
-const RARES = [RED, CREAM, BLUE, LEMON, RUST, GOLD];
+const RARES = [CREAM];
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 
@@ -368,6 +366,8 @@ export const pour = (
 ): Flick[] => {
   const dice = createDice(sample * 6151 + line.voice * 98867);
   const { hand, voice } = line;
+  const whipped = line.way > 0 && attack > STRIKES && attack > 1.3 * line.thrown;
+  if (whipped) line.heading += (dice.next() < 0.5 ? -1 : 1) * KINK * dice.between(0.45, 1);
   line.thrown = Math.max(attack, line.thrown * Math.exp(-1 / SLOWS));
   const flow = loudness ** CONTRAST;
   const speed = intensity * (POURED * flow + THROWN * line.thrown);
@@ -419,6 +419,11 @@ export const pour = (
     if (dice.next() < pools * step || (line.way === 0 && pools > 0)) {
       const r = even * dice.between(0.5, 1.2);
       drops.push({ ...line.at, rx: r * dice.between(1, 1.6), ry: r, angle: line.heading, at });
+    }
+    if (count > 0 && dice.next() < BEADS * flow * step) {
+      const r = even * dice.between(0.25, 0.7);
+      const bead = offset(line.at, line.heading, 0, (dice.next() < 0.5 ? -1 : 1) * even * dice.between(1.2, 3.5));
+      drops.push({ ...bead, rx: r * dice.between(1, 1.5), ry: r, angle: line.heading, at });
     }
     if (dice.next() < branches * step) {
       const way = line.heading + (dice.next() < 0.5 ? -1 : 1) * dice.between(0.2, 1);

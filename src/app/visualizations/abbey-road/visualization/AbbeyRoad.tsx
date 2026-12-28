@@ -16,7 +16,7 @@ export const AbbeyRoad = ({
   canvas,
   direction = 0,
   intensity = 1.0,
-  pointerSensitivity = 1.0,
+  pointerSensitivity = 0.5,
 }: AbbeyRoadProps) => {
   return (
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
@@ -26,7 +26,7 @@ export const AbbeyRoad = ({
         sampleProvider={sampleProvider}
         direction={direction}
         intensity={intensity}
-        perspectiveEffect={pointerSensitivity * 0.08}
+        perspectiveEffect={pointerSensitivity * 0.16}
       />
     </div>
   );

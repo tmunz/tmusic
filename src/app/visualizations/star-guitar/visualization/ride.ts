@@ -1,5 +1,6 @@
+import { Part } from '../../../sampleProvider/hits';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
-import { Drum, Hearing, Hit, Tone } from './hearing';
+import { Hearing, Hit, Tone } from './hearing';
 
 export enum Kind {
   TOWER = 'tower',
@@ -172,25 +173,25 @@ export class Ride {
   }
 
   private build(hits: Hit[], tones: readonly Tone[]) {
-    const struck = (drum: Drum) => hits.find(hit => hit.drum === drum);
-    const [boom, clap, tick] = [struck(Drum.BOOM), struck(Drum.CLAP), struck(Drum.TICK)];
-    this.followRiver(!!boom, tones.length > 0);
-    if (boom) {
+    const struck = (part: Part) => hits.find(hit => hit.part === part);
+    const [kick, snare, cymbal] = [struck(Part.KICK), struck(Part.SNARE), struck(Part.CYMBAL)];
+    this.followRiver(!!kick, tones.length > 0);
+    if (kick) {
       if (this.crossing) this.place(Kind.PIER, 1, PIER_HEIGHT.to);
-      else this.place(Kind.TOWER, boom.sound, 0.6 + 0.14 * boom.strength);
+      else this.place(Kind.TOWER, kick.sound, 0.6 + 0.14 * kick.strength);
     }
-    if (clap) this.place(Kind.MAST, clap.sound);
-    if (tick) this.place(Kind.POST, tick.sound);
+    if (snare) this.place(Kind.MAST, snare.sound);
+    if (cymbal) this.place(Kind.POST, cymbal.sound);
 
     tones.forEach(tone => {
-      const beat = tone.age > DRONE && !!boom;
-      if (tone.frequency < WORKS_TO) this.buildRow(tone, !!boom);
+      const beat = tone.age > DRONE && !!kick;
+      if (tone.frequency < WORKS_TO) this.buildRow(tone, !!kick);
       else if (tone.frequency < HOUSES_TO) {
         if (tone.age === FIRST || beat) {
           if (this.crossing) this.place(Kind.PIER, noteOf(tone), heightOf(tone, PIER_HEIGHT));
           else this.place(Kind.HOUSE, noteOf(tone) % 2);
         }
-      } else if (tone.strength > FAINT && (tone.age === FIRST || (tone.age > DRONE && clap))) {
+      } else if (tone.strength > FAINT && (tone.age === FIRST || (tone.age > DRONE && snare))) {
         if (this.crossing) this.place(Kind.PIER, noteOf(tone), heightOf(tone, PIER_HEIGHT));
         else {
           const chimney = this.place(Kind.CHIMNEY, noteOf(tone), heightOf(tone, CHIMNEY_HEIGHT));
@@ -311,10 +312,10 @@ export class Ride {
       const on = (every: number, at = 0) =>
         Math.floor((beat - at) / every) !== Math.floor((beat - at - 1 / 29.5) / every);
       const hits: Hit[] = [];
-      if (on(4) || on(4, 2)) hits.push({ drum: Drum.BOOM, strength: 0.6, sound: 0 });
-      if (on(2, 0.55)) hits.push({ drum: Drum.CLAP, strength: 0.6, sound: 0 });
-      if (on(8, 3)) hits.push({ drum: Drum.BOOM, strength: 0.5, sound: 1 });
-      if (on(1, 0.5)) hits.push({ drum: Drum.TICK, strength: 0.5, sound: 0 });
+      if (on(4) || on(4, 2)) hits.push({ part: Part.KICK, strength: 0.6, sound: 0 });
+      if (on(2, 0.55)) hits.push({ part: Part.SNARE, strength: 0.6, sound: 0 });
+      if (on(8, 3)) hits.push({ part: Part.KICK, strength: 0.5, sound: 1 });
+      if (on(1, 0.5)) hits.push({ part: Part.CYMBAL, strength: 0.5, sound: 0 });
       const tones: Tone[] = chord.filter((_, k) => Math.floor(beat / 6) % 3 !== k);
       if (on(1)) {
         const frequency = melody[Math.floor(beat) % melody.length];

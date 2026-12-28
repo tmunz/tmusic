@@ -1,7 +1,7 @@
 import { SpectrumAnalyzerConfig } from '../../audio/analyzer/spectrum/SpectrumAnalyzerConfigs';
+import { HEARD } from '../../sampleProvider/hits';
 import { SettingType } from '../../settings/Setting';
 import { Visualization } from '../Visualization';
-import { HEARD } from './visualization/hearing';
 import { StarGuitar } from './visualization/StarGuitar';
 
 const starGuitar: Visualization = {

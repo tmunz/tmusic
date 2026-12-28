@@ -1,5 +1,5 @@
 import { random } from '../../../utils/Random';
-import { edgesOf, getSound, standsOut, weigh } from '../../en-tu-calle/visualization/hearing';
+import { edgesOf, getSound, standsOut, weigh } from '../../../sampleProvider/sounds';
 import { ROOM } from './photo';
 
 export type Point = [number, number, number];

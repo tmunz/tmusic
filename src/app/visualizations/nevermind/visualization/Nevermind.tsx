@@ -8,7 +8,7 @@ export interface NevermindProps {
   pointerSensitivity?: number;
 }
 
-export const Nevermind = ({ sampleProvider, canvas, intensity = 1, pointerSensitivity = 1 }: NevermindProps) => {
+export const Nevermind = ({ sampleProvider, canvas, intensity = 1, pointerSensitivity = 0.5 }: NevermindProps) => {
   return (
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
       <Pool
@@ -16,7 +16,7 @@ export const Nevermind = ({ sampleProvider, canvas, intensity = 1, pointerSensit
         height={canvas.height}
         sampleProvider={sampleProvider}
         intensity={intensity}
-        perspectiveEffect={pointerSensitivity * 0.08}
+        perspectiveEffect={pointerSensitivity * 0.16}
       />
     </div>
   );

@@ -50,6 +50,10 @@ import noLineOnTheHorizon from './no-line-on-the-horizon';
 import geogaddi from './geogaddi';
 import queen from './queen';
 import starGuitar from './star-guitar';
+import aladdinSane from './aladdin-sane';
+import fellInLoveWithAGirl from './fell-in-love-with-a-girl';
+import weStartedNothing from './we-started-nothing';
+import loose from './loose';
 import custom from './custom';
 
 export default [
@@ -70,8 +74,9 @@ export default [
   equinoxe,
   crises,
   lifelines,
-  noLineOnTheHorizon,
+  loose,
   pushTheSkyAway,
+  noLineOnTheHorizon,
   horses,
   crossingTheRubicon,
   somethingToDieFor,
@@ -81,6 +86,7 @@ export default [
   geogaddi,
   musicForTheMasses,
   neverGonnaGiveYouUp,
+  aladdinSane,
   deathMagnetic,
   nigelStanfordCymatics,
   everyCountrysSun,
@@ -91,6 +97,8 @@ export default [
   velvetUnderground,
   aRushOfBloodToTheHead,
   upstairsAtErics,
+  weStartedNothing,
+  fellInLoveWithAGirl,
   starGuitar,
   fiveMilesOut,
   minorEarthMajorSky,
@@ -123,6 +131,5 @@ export default [
 // Led Zeppelin - Led Zeppelin / Physical Graffiti
 // Placebo - Battle for the Sun
 // T. Rex - Electric Warrior
-// David Bowie - Aladdin Sane
 // Liquido - At the Rocks
 // Have a nice life - Deathconscionousness

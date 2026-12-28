@@ -1,3 +1,5 @@
+import { getBeat, getLows, NOW } from '../../../sampleProvider/beat';
+
 export interface Channels {
   /** how loud each of the four parts of the spectrum is right now, the lowest first: 0 to 1, 0.5 as it usually is */
   levels: [number, number, number, number];
@@ -12,8 +14,6 @@ export const SILENCE: Channels = { levels: [0.5, 0.5, 0.5, 0.5], beat: 0 };
 const EDGES = [0, 1 / 32, 4 / 32, 0.36, 1];
 // how far from what is usual a part has to be to count as all or nothing; the samples are levels in decibels, 0.01 a decibel
 const RANGE = 0.1;
-// how many of the latest moments are taken together as "right now", against flickering
-const NOW = 2;
 
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
 
@@ -28,7 +28,6 @@ export const getChannels = (frames: ArrayLike<ArrayLike<number>>): Channels => {
   const bands = frames[0].length;
   const now = Math.min(NOW, frames.length);
   const levels: number[] = [];
-  let beat = 0;
   for (let channel = 0; channel < 4; channel++) {
     const from = Math.min(bands - 1, Math.floor(EDGES[channel] * bands));
     const to = Math.max(from + 1, Math.min(bands, Math.round(EDGES[channel + 1] * bands)));
@@ -46,9 +45,6 @@ export const getChannels = (frames: ArrayLike<ArrayLike<number>>): Channels => {
       }
     }
     levels.push(clamp(0.5 + (latest - usual) / (2 * RANGE)));
-    if (channel === 0) {
-      beat = clamp((latest - usual) / RANGE);
-    }
   }
-  return { levels: levels as Channels['levels'], beat };
+  return { levels: levels as Channels['levels'], beat: getBeat(getLows(frames)) };
 };

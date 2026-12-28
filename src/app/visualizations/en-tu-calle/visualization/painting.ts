@@ -1,4 +1,4 @@
-import { edgesOf, getDominance, getSound, isSilent, Sound, standsOut, weigh } from './hearing';
+import { edgesOf, getDominance, getSound, isSilent, Sound, standsOut, weigh } from '../../../sampleProvider/sounds';
 
 export const WHITE = 0;
 export const BLUE = 1;

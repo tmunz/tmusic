@@ -1,17 +1,10 @@
-/** The frequencies (Hz) that a sample spans, in bands of equal width. */
-export const HEARD = { from: 0, to: 12000 };
-
-export enum Drum {
-  BOOM = 'boom',
-  CLAP = 'clap',
-  TICK = 'tick',
-}
+import { HEARD, Hits, Part } from '../../../sampleProvider/hits';
 
 export interface Hit {
-  drum: Drum;
+  part: Part;
   /** 0 to 1 */
   strength: number;
-  /** which of the drum's sounds it is: hits that sound alike have the same number */
+  /** which of the part's sounds it is: hits that sound alike have the same number */
   sound: number;
 }
 
@@ -24,22 +17,9 @@ export interface Tone {
   age: number;
 }
 
-/** Where a drum is heard (Hz), and the level below which its bands count as silent. */
-const DRUMS: Record<Drum, { from: number; to: number; silent: number }> = {
-  [Drum.BOOM]: { from: 40, to: 260, silent: 0.4 },
-  [Drum.CLAP]: { from: 1200, to: 5000, silent: 0.22 },
-  [Drum.TICK]: { from: 7000, to: 12000, silent: 0.17 },
-};
-/** Over how many samples a rise is measured, and how many have to lie between two hits of a drum. */
-const RISE = 3;
-const REST = 6;
-/** A hit rises by at least this much, and by this share of the drum's strongest recent hits. */
-const LEAST_RISE = 0.022;
-const SHARE = 0.38;
-/** The strongest hits are forgotten by half within about seven seconds, and a single one does not count for more. */
-const FORGET = 0.9985;
-const MOST_RISE = 0.2;
-/** How alike (cosine) the spectra of two hits of the same sound are, and how many sounds of a drum are told apart. */
+/** Over how many samples the sound of a hit is taken. */
+const RISE = 2;
+/** How alike (cosine) the spectra of two hits of the same sound are, and how many sounds of a part are told apart. */
 const ALIKE = 0.86;
 const SOUNDS = 4;
 const SHAPE = 12;
@@ -60,16 +40,11 @@ interface Track extends Tone {
 
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1] ?? 0;
 
-/** Tells the sounds in the music apart: hits of three kinds of drums, and the tones that sound at the moment. */
+/** Tells the sounds in the music apart: the hits of the band, and the tones that sound at the moment. */
 export class Hearing {
   private recent: Float32Array[] = [];
-  private drums = Object.values(Drum).map(drum => ({
-    drum,
-    strongest: 0,
-    rest: 0,
-    armed: true,
-    sounds: [] as number[][],
-  }));
+  private hits = new Hits();
+  private sounds: Partial<Record<Part, number[][]>> = {};
   private tracks: Track[] = [];
 
   /** The tones that sound at the moment; one that goes on stays the same object. */
@@ -77,42 +52,15 @@ export class Hearing {
     return this.tracks.filter(({ age }) => age >= LASTS);
   }
 
-  /** Takes in the next sample and returns the drums hit in it. */
+  /** Takes in the next sample and returns what is struck in it. */
   hear(sample: Float32Array, sensitivity: number = 1): Hit[] {
-    const before = this.recent.length < RISE ? undefined : this.recent[RISE - 1];
+    const before = this.recent[RISE - 1];
     this.recent = [sample, ...this.recent.slice(0, RISE - 1)];
     this.followTones(sample, sensitivity);
-    return before && before.length === sample.length ? this.hits(sample, before, sensitivity) : [];
-  }
-
-  private hits(sample: Float32Array, before: Float32Array, sensitivity: number): Hit[] {
-    const hits: Hit[] = [];
-    this.drums.forEach(state => {
-      const { from, to, silent } = DRUMS[state.drum];
-      const first = bandOf(from, sample.length);
-      const last = Math.max(bandOf(to, sample.length), first + 1);
-      const rises = Array.from({ length: last - first }, (_, i) =>
-        Math.max(0, Math.max(sample[first + i], silent) - Math.max(before[first + i], silent))
-      );
-      // a drum rises everywhere, a single note only in a few bands
-      const most = 2 * median([...rises]);
-      const rise = rises.reduce((sum, value) => sum + Math.min(value, most), 0) / rises.length;
-      state.strongest = Math.max(state.strongest * FORGET, Math.min(rise, MOST_RISE));
-      state.rest++;
-      const enough = Math.max(LEAST_RISE, SHARE * state.strongest) / Math.max(sensitivity, 0.01);
-      if (state.armed && rise > enough && state.rest > REST) {
-        state.armed = false;
-        state.rest = 0;
-        hits.push({
-          drum: state.drum,
-          strength: Math.min(rise / MOST_RISE, 1),
-          sound: soundOf(shapeOf(sample, before), state.sounds),
-        });
-      } else if (rise < enough * 0.6) {
-        state.armed = true;
-      }
+    return Object.entries(this.hits.hear(sample, sensitivity)).map(([key, strength]) => {
+      const part = key as Part;
+      return { part, strength, sound: soundOf(shapeOf(sample, before), (this.sounds[part] ??= [])) };
     });
-    return hits;
   }
 
   private followTones(sample: Float32Array, sensitivity: number) {

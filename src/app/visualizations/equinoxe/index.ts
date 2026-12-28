@@ -13,7 +13,7 @@ const equinoxe: Visualization = {
   design: 'Michel Granger',
   imgSrc: require('./equinoxe.jpg'),
   description:
-    "'Equinoxe' is the fourth studio album by the French electronic musician and composer Jean-Michel Jarre, released on 1 December 1978. Recorded in a makeshift studio in his Paris apartment, it was meant to follow a day in a person's life, from waking up in the morning to falling asleep at night. As with 'Oxygène', the cover is a painting by Michel Granger: 'Le trac' (stage fright), row upon row of identical figures staring through their binoculars at whoever stands on the stage. Jarre picked it when Granger projected his paintings for him.",
+    "With 'Equinoxe', Jean-Michel Jarre followed up his genre-defining 'Oxygène'. Recorded in the converted dining room of his Paris apartment, it traces a day in a person's life, from waking up in the morning to falling asleep at night. As with 'Oxygène', the cover is a painting by Michel Granger, which Jarre picked when Granger projected his works for him: 'Le trac' (stage fright) shows what a performer sees from the stage, row upon row of identical figures staring back through their binoculars. Here the music brings them to their feet, from the front row to the back.",
   component: Equinoxe,
   color: '#afc8e6',
   settings: {

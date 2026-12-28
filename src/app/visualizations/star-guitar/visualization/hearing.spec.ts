@@ -1,4 +1,5 @@
-import { Drum, HEARD, Hearing, Hit, Tone } from './hearing';
+import { HEARD, Part } from '../../../sampleProvider/hits';
+import { Hearing, Hit, Tone } from './hearing';
 
 const BANDS = 512;
 const band = (frequency: number) => Math.round((frequency / HEARD.to) * BANDS);
@@ -10,9 +11,8 @@ const sample = (loud: { from: number; to: number; level: number }[] = [], quiet 
   return levels;
 };
 
-const KICK = { from: 40, to: 260, level: 0.75 };
+const KICK = { from: 25, to: 110, level: 0.75 };
 const CLICKING_KICK = [KICK, { from: 1500, to: 11000, level: 0.6 }];
-const HAT = { from: 7000, to: 12000, level: 0.5 };
 
 const listen = (length: number, at: (i: number) => Float32Array) => {
   const hearing = new Hearing();
@@ -26,10 +26,10 @@ const listen = (length: number, at: (i: number) => Float32Array) => {
 };
 
 describe('Hearing', () => {
-  it('should hear every beat of a drum once and as the same sound', () => {
+  it('should hear every beat of a drum as the same sound', () => {
     const { hits } = listen(300, i => sample(i % 30 >= 10 && i % 30 < 15 ? [KICK] : []));
 
-    expect(hits.map(({ drum }) => drum)).toEqual(Array(10).fill(Drum.BOOM));
+    expect(hits.map(({ part }) => part)).toEqual(Array(10).fill(Part.KICK));
     expect(hits.map(({ at }) => at)).toEqual(Array.from({ length: 10 }, (_, i) => 10 + i * 30));
     expect(new Set(hits.map(({ sound }) => sound)).size).toBe(1);
   });
@@ -40,13 +40,7 @@ describe('Hearing', () => {
       return sample(!struck ? [] : i % 60 < 30 ? [KICK] : CLICKING_KICK);
     });
 
-    expect(hits.filter(({ drum }) => drum === Drum.BOOM).map(({ sound }) => sound)).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
-  });
-
-  it('should keep the drums apart by their frequencies', () => {
-    const { hits } = listen(120, i => sample(i % 40 >= 10 && i % 40 < 14 ? [HAT] : []));
-
-    expect(hits.map(({ drum }) => drum)).toEqual([Drum.TICK, Drum.TICK, Drum.TICK]);
+    expect(hits.filter(({ part }) => part === Part.KICK).map(({ sound }) => sound)).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
   });
 
   it('should hear nothing in silence and in faint noise', () => {
@@ -73,17 +67,5 @@ describe('Hearing', () => {
     const { tones } = listen(100, i => sample(i < 40 || i > 43 ? [{ from: 1000, to: 1000, level: 0.6 }] : []));
 
     expect(tones[90][0]).toBe(tones[20][0]);
-  });
-
-  it('should hear fainter hits the higher the sensitivity is', () => {
-    const count = (sensitivity: number) => {
-      const hearing = new Hearing();
-      return Array.from({ length: 200 }, (_, i) => {
-        const level = i % 20 < 4 ? (i % 40 < 20 ? 0.72 : 0.5) : 0.4;
-        return hearing.hear(sample([{ ...KICK, level }]), sensitivity).length;
-      }).reduce((sum, hits) => sum + hits, 0);
-    };
-
-    expect(count(2)).toBeGreaterThan(count(0.7));
   });
 });

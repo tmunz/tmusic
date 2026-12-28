@@ -9,14 +9,14 @@ export interface PushTheSkyAwayProps {
   pointerSensitivity?: number;
 }
 
-export const PushTheSkyAway = ({ sampleProvider, canvas, pointerSensitivity = 1.0 }: PushTheSkyAwayProps) => {
+export const PushTheSkyAway = ({ sampleProvider, canvas, pointerSensitivity = 0.5 }: PushTheSkyAwayProps) => {
   return (
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
       <Bedroom
         width={canvas.width * SIZE_RATIO}
         height={canvas.height * SIZE_RATIO}
         sampleProvider={sampleProvider}
-        perspectiveEffect={pointerSensitivity * 0.08}
+        perspectiveEffect={pointerSensitivity * 0.16}
       />
     </div>
   );

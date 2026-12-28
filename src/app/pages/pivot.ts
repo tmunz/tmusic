@@ -27,25 +27,23 @@ export const DIRECTIONS: { name: string; genres: string[] }[] = [
       'Pop Rock',
       'New Wave',
       'Synth-Pop',
-      'Electropop'
+      'Electropop',
     ],
   },
   { name: 'Punk & Post-Punk', genres: ['Punk Rock', 'Post-Punk'] },
   {
     name: 'Indie & Alternative',
-    genres: ['Indie Rock', 'Indie Pop', 'Alternative Rock', 'Grunge', 'Madchester', 'Neo-Psychedelia'],
+    genres: ['Indie Rock', 'Indie Pop', 'Alternative Rock', 'Garage Rock', 'Grunge', 'Madchester', 'Neo-Psychedelia'],
   },
   { name: 'Metal', genres: ['Metal', 'Heavy Metal', 'Rap Metal'] },
   { name: 'Electronic', genres: ['Electronic', 'Ambient', 'IDM', 'Trip-Hop'] },
   { name: 'Dance & Club', genres: ['Italo Dance', 'Disco', 'House', 'Techno', 'Trance'] },
   { name: 'Hip-Hop', genres: ['Hip-Hop'] },
-  { name: 'Soul, Funk & R&B', genres: ['Soul', 'Funk', 'R&B'] },
   { name: 'Jazz', genres: ['Jazz'] },
   { name: 'Blues', genres: ['Blues'] },
   { name: 'Folk & Country', genres: ['Folk', 'Country'] },
-  { name: 'Reggae', genres: ['Reggae', 'Dub'] },
   { name: 'Classical', genres: ['Classical', 'Neoclassical'] },
-  { name: 'World & Latin', genres: ['World', 'Latin'] },
+  { name: 'World & Latin', genres: ['World', 'Latin', 'Reggae', 'Dub'] },
 ];
 const OTHER = 'Other';
 const FIRST_DECADE = 1950;

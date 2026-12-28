@@ -1,6 +1,8 @@
+import { PiInfoBold } from 'react-icons/pi';
 import { SpectrumAnalyzerConfig } from '../../audio/analyzer/spectrum/SpectrumAnalyzerConfigs';
 import { SettingType } from '../../settings/Setting';
 import { Visualization } from '../Visualization';
+import { KaleidoscopeInfo } from './kaleidoscope-info/KaleidoscopeInfo';
 import { Geogaddi } from './visualization/Geogaddi';
 
 const geogaddi: Visualization = {
@@ -12,7 +14,7 @@ const geogaddi: Visualization = {
   nationality: 'British',
   imgSrc: require('./geogaddi.jpg'),
   description:
-    "'Geogaddi' is the second studio album by the Scottish electronic duo Boards of Canada, released in February 2002 on Warp. The cover puts a photograph by Peter Iain Campbell into a kaleidoscope: three mirrors turn silhouettes of trees in front of a glowing sky into a star.",
+    "'Geogaddi' is the second studio album by the Scottish electronic duo Boards of Canada, released in February 2002 on Warp. The cover puts a photograph by Peter Iain Campbell into a kaleidoscope: three mirrors turn silhouettes of trees in front of a glowing sky into a star. More about the kaleidoscope in the info tab.",
   component: Geogaddi,
   color: '#6e0a12',
   settings: {
@@ -32,6 +34,7 @@ const geogaddi: Visualization = {
       },
     },
   },
+  menuItems: [{ icon: PiInfoBold, component: KaleidoscopeInfo }],
   spotifyUri: 'spotify:album:4T7JGfRryhw5POaXalkApE',
 };
 

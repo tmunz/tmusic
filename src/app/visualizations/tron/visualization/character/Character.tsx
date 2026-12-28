@@ -88,6 +88,7 @@ export const Character = forwardRef<Object3D, CharacterProps>(
       onCollision: (wallOwnerId: string) => handleDisintegration(wallOwnerId),
     });
     const isDisintegrated = useTronStore(state => state.characters[id]?.isDisintegrated ?? false);
+    const maxSpeed = useTronStore(state => state.characters[id]?.speed.max);
     const mode = useTronStore(state => state.mode);
     const setSpeed = useTronStore(state => state.setSpeed);
     const updateSpeed = useTronStore(state => state.updateSpeed);
@@ -107,12 +108,14 @@ export const Character = forwardRef<Object3D, CharacterProps>(
       if (vehicle && movementCharacteritics) {
         vehicle.position.set(...position);
         vehicle.rotation.set(...rotation);
-
-        if (getControlsState) {
-          setVehicleParams(id, movementCharacteritics.maxSpeed, movementCharacteritics.minSpeed);
-        }
       }
     }, []);
+
+    // Not only once: the store is reset while the vehicle stays when the loading indicator goes away in strict mode.
+    useEffect(() => {
+      const params = vehicleRef.current?.getParams();
+      if (params && getControlsState) setVehicleParams(id, params.maxSpeed, params.minSpeed);
+    }, [id, maxSpeed, vehicleRef, getControlsState, setVehicleParams]);
 
     useFrame((_state, frameDelta) => {
       const delta = Math.min(frameDelta, MAX_FRAME_DELTA);

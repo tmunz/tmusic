@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { ShaderImage } from '../../../ui/shader-image/ShaderImage';
+import { getLows } from '../../../sampleProvider/beat';
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
 import { useSampleProviderTexture } from '../../../sampleProvider/useSampleProviderTexture';
 import { COVER_EFFECTS, COVER_SHADERS, CoverEffect } from './coverShaders';
-import { getLows, getMusicLevels, NO_MUSIC } from './musicLevels';
+import { getMusicLevels, NO_MUSIC } from './musicLevels';
 
 const lowsOf = (sampleProvider?: SampleProvider) => getLows(sampleProvider?.samples ?? []);
 const oneColumn = () => 1;

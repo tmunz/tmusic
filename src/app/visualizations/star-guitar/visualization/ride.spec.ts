@@ -1,5 +1,5 @@
 import { SampleProvider } from '../../../sampleProvider/SampleProvider';
-import { HEARD } from './hearing';
+import { HEARD } from '../../../sampleProvider/hits';
 import { CARRIAGE, IN_SIGHT, Kind, Ride } from './ride';
 
 const BANDS = 512;
